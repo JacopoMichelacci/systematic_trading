@@ -46,6 +46,7 @@ import signal
 import subprocess
 import sys
 import time
+import tempfile
 
 from team.config import BROKER_IDS, TRADER_IDS
 
@@ -92,10 +93,13 @@ class Seat:
         self.starts = 0
         self.started_at = 0.0
         self.next_start = 0.0
+        self.router_dir: str | None = None
 
     def start(self) -> None:
         env = dict(os.environ)
         env["TEAM_ID"] = self.team_id
+        if self.router_dir:
+            env["BCP_WEEK08_ROUTER"] = self.router_dir
         env["PYTHONUNBUFFERED"] = "1"
         env.pop("BCP_TAKING", None)         # flash-only on every venue
         if self.venue:
@@ -216,6 +220,11 @@ def main() -> None:
     for tag, url in venues.items():
         seats += [Seat(bot, "team.trader", tag, url) for bot in bots]
     print("Venues: house" + "".join(f", {t}" for t in venues), flush=True)
+
+    router = tempfile.TemporaryDirectory(prefix="arena-week08-")
+    for seat in seats:
+        if seat.team_id == TRADER_IDS[0]:
+            seat.router_dir = router.name
 
     awake = None
     if sys.platform == "darwin" and shutil.which("caffeinate"):

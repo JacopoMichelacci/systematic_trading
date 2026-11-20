@@ -45,10 +45,12 @@ import time
 # the `trader` package below lives.
 from arena import Signal, Trader  # isort: skip
 from arena.trader import _AdaptedTraderBot  # isort: skip
+from shared.messages import PlaceOrder  # isort: skip
 import trader.config as _engine_config  # isort: skip
-from trader.trader import Portfolio  # isort: skip
+from trader.trader import MarketData, Portfolio  # isort: skip
 
 from team.config import BROKER_IDS, TRADER_IDS
+from team.week08 import FOLLOWERS, ORDER_AGE, QUOTE_AGE, LinkRouter, to_signal
 
 logger = logging.getLogger("team.trader")
 
@@ -136,6 +138,12 @@ class MyTrader(Trader):
 
         # Scenario (from WEEK_CHANGED / the mid-session SESSION_OPEN).
         self.position_limit: int | None = None
+        self.week = None
+        self.week08_orders = []
+        self.week08_ssr = set()
+        router_dir = os.environ.get("BCP_WEEK08_ROUTER")
+        venue = os.environ.get("BCP_VENUE") or "house"
+        self.link_router = LinkRouter(router_dir, venue) if router_dir else None
 
         # Connection / session phase.
         self.connect_tick: int = 0
@@ -499,9 +507,68 @@ class MyTrader(Trader):
                 return signal
         return None
 
+    def _week08_quote(self, market, portfolio, symbol, now):
+        if symbol in self.halted or now - market.updated.get(symbol, -math.inf) > QUOTE_AGE:
+            return {}
+        own = portfolio.positions.get(symbol, 0)
+        team = own + (portfolio.teammates or {}).get(symbol, 0)
+        mark = market.marks.get(symbol)
+        seat_cap, team_cap = self._caps()
+        fee = self.taker_fee
+        if fee is None or self.orders_sent >= MAX_ORDERS_PER_SESSION:
+            return {}
+        quotes = {}
+        for side, price, delta in (
+            ("buy", market.best_ask(symbol), QUANTITY),
+            ("sell", market.best_bid(symbol), -QUANTITY),
+        ):
+            if (not _valid_price(price) or abs(own + delta) > seat_cap
+                    or abs(team + delta) > team_cap
+                    or self.spent + price * QUANTITY > MAX_SESSION_NOTIONAL):
+                continue
+            if _valid_price(mark) and abs(price / mark - 1) > 0.075:
+                continue
+            if side == "buy" and portfolio.cash < price * QUANTITY * (1 + fee):
+                continue
+            if side == "sell" and own < QUANTITY and symbol in self.week08_ssr:
+                continue
+            quotes[side] = price
+        return quotes
+
+    def _week08_signal(self, market, portfolio):
+        router = self.link_router
+        if router is None:
+            return None
+        self._expire_halts()
+        if (self.liquidated or self.risk_off or not portfolio.synced
+                or self.in_preopen or self.in_preclose or self.market_halt_until is not None):
+            router.clear()
+            self.week08_orders.clear()
+            return None
+        now = self._now()
+        quotes = {symbol: self._week08_quote(market, portfolio, symbol, now)
+                  for symbol in FOLLOWERS}
+        self.week08_orders.extend(router.step(now, quotes, self.taker_fee))
+        while self.week08_orders:
+            symbol, side, price, leader, lag, change, trigger = self.week08_orders.pop(0)
+            if now - trigger >= ORDER_AGE or now < router.suppress_until:
+                continue
+            touch = quotes[symbol].get(side)
+            if touch is None or (side == "buy" and touch > price) or (side == "sell" and touch < price):
+                continue
+            signal = to_signal(symbol, side, price)
+            self._record(signal)
+            logger.info("LINK ORDER %s %s %s @ %.4f leader=%s move=%+.6f lag=%d delay_ms=%.0f",
+                        router.venue, side.upper(), symbol, price, leader, change, lag,
+                        (now - trigger) * 1000)
+            return signal
+        return None
+
     def on_tick(self, market, portfolio) -> Signal | None:
         self.tick_count += 1
         try:
+            if self.week == 8:
+                return self._week08_signal(market, portfolio)
             signal = self._decide(market, portfolio)
         except Exception:
             logger.exception("on_tick failed — sitting out this tick")
@@ -557,6 +624,17 @@ class MyTrader(Trader):
 
     def _handle_event(self, event: str, data: dict) -> None:
         now = self._now()
+
+        if event == "SSR_ON" and isinstance(data.get("symbol"), str):
+            self.week08_ssr.add(data["symbol"])
+        if event == "SESSION_PREOPEN":
+            self.week08_ssr.clear()
+        if self.link_router is not None and event == "CALENDAR_EVENT":
+            self.link_router.suppress_until = now + 60
+            self.link_router.moves.clear()
+        if self.link_router is not None and event in ("SESSION_PREOPEN", "SESSION_PRECLOSE", "SESSION_CLOSED"):
+            self.link_router.clear()
+            self.week08_orders.clear()
 
         if event == "FLASH":                        # hot path: O(1), first
             self.flashes_seen += 1
@@ -677,6 +755,7 @@ class MyTrader(Trader):
 
     def on_scenario(self, scenario: dict) -> None:
         """Pick up the scenario's position limit."""
+        self.week = (scenario or {}).get("week", self.week)
         limit = (scenario or {}).get("position_limit")
         if (isinstance(limit, int) and not isinstance(limit, bool)
                 and limit > 0 and limit != self.position_limit):
@@ -691,8 +770,13 @@ class MyTrader(Trader):
         self.connect_tick = self.tick_count
         self.active_tick = None
         self.in_preopen = False     # the venue re-sends SESSION_PREOPEN
+        self.in_preclose = False
+        self.taker_fee = DEFAULT_TAKER_FEE
 
     def on_session_closed(self) -> None:
+        if self.link_router is not None:
+            self.link_router.clear()
+            self.week08_orders.clear()
         logger.info("Session closed — %d taker orders ($%.0f), flashes "
                     "answered %d of %d seen, keeping positions (no close-time "
                     "orders, no cancels)", self.orders_sent, self.spent,
@@ -733,6 +817,22 @@ class _SeatPortfolio(Portfolio):
         self.synced = True
 
 
+class _Week08Market(MarketData):
+    def __init__(self, owner):
+        super().__init__()
+        self.owner = owner
+        self.updated = {}
+        self.marks = {}
+
+    def update_book(self, snapshot):
+        super().update_book(snapshot)
+        if self.owner.week == 8:
+            now = self.owner._now()
+            self.updated[snapshot.symbol] = now
+            self.marks[snapshot.symbol] = snapshot.ref_price
+            self.owner.link_router.observe(snapshot, now)
+
+
 class _SeatBot(_AdaptedTraderBot):
     """The SDK bot with four changes, all in this file.
 
@@ -756,6 +856,32 @@ class _SeatBot(_AdaptedTraderBot):
         await super().connect()
         self.portfolio.synced = False       # anything may have changed
         self._owner.on_connect()
+
+    async def listen(self) -> None:
+        if self._owner.link_router is None:
+            await super().listen()
+            return
+        self.market = _Week08Market(self._owner)
+        self._owner.link_router.clear()
+        self._owner.week08_orders.clear()
+        try:
+            await super().listen()
+        finally:
+            self._owner.link_router.clear()
+            self._owner.week08_orders.clear()
+
+    async def _place_order(self, signal: Signal) -> None:
+        if self._owner.week != 8 or self._owner.link_router is None:
+            await super()._place_order(signal)
+            return
+        await self._send(PlaceOrder(
+            team_id=_engine_config.TEAM_ID,
+            symbol=signal.symbol,
+            side=signal.side,
+            quantity=signal.quantity,
+            price=signal.price,
+            order_type="ioc",
+        ))
 
     async def flatten_all_positions(self) -> None:
         return None
@@ -801,7 +927,7 @@ class _SeatBot(_AdaptedTraderBot):
         except Exception:
             logger.exception("session hook failed — ignored")
         await super()._on_session_event(msg)
-        if msg.event == "FLASH" and self._session_open:
+        if msg.event == "FLASH" and self._session_open and self._owner.week != 8:
             # Do not wait for the trading loop's next tick: the flash is
             # gone in ~2 s and the reaction time is measured.
             signal = self._owner.take_flash(self.market, self.portfolio)
