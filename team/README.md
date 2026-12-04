@@ -68,3 +68,38 @@ Quick health check while it runs:
 Engine updates from the course: `git fetch template && git checkout
 template/main -- engine season scripts Makefile README.md tests/conftest.py
 tests/test_risk_controls.py`, then run the tests.
+
+## December 3 finale
+
+From the repo root on the registered machine, start the supervisor before the
+1:00 p.m. CT opening. It connects at 12:55 p.m. CT and stops at 4:05 p.m. CT.
+Starting after 12:55 p.m. connects immediately.
+
+```sh
+TZ=America/Chicago uv run --no-sync python -m team.run_block --finale --start-at 12:55 --stop-at 16:05
+```
+
+The launcher uses the registered `.env` or the shell's arena URL and token.
+Use one machine for all seats. On a Mac, keep the lid open and the charger in.
+All seats connect to the house venue. Trader 1 submits equity orders and the
+other seats stay connected on standby. The bot stays out of ARENA-10. It uses
+one-share IOC orders, a local exposure cap and cash reserve, and sits out
+halts, stale books, and auctions.
+
+In another terminal, watch the active seat:
+
+```sh
+tail -F logs/butter_chicken_pasta_trader_1.log
+```
+
+Look for `Connected to`, then `FINALE NEWS`, `FINALE TELL ORDER`, and
+`FINALE BOOK ORDER`. The news classifier uses a local financial phrase
+lexicon and abstains on neutral or mixed headlines. The desk baseline uses
+signed depth imbalance and microprice. Its live hit rate depends on the
+hidden rule. Save the logs and session recording for the postmortem.
+
+Run `touch logs/FINALE.STOP` to pause new orders while keeping connections
+open. Ctrl-C in the launcher terminal stops all seats. Both actions leave
+filled positions in the venue. For a manual restart, stop the old launcher,
+confirm the old seats exited, then rerun the same command. The stop file
+persists across restarts. Remove it when you mean to resume order entry.

@@ -50,6 +50,7 @@ import trader.config as _engine_config  # isort: skip
 from trader.trader import MarketData, Portfolio  # isort: skip
 
 from team.config import BROKER_IDS, TRADER_IDS
+from team.finale import DESK_EVENTS, NEWS_EVENTS, FinaleMarket, FinaleStrategy
 from team.week08 import FOLLOWERS, ORDER_AGE, QUOTE_AGE, LinkRouter, to_signal
 
 logger = logging.getLogger("team.trader")
@@ -135,6 +136,9 @@ class MyTrader(Trader):
         self.team_id: str = os.environ.get("TEAM_ID", "")
         self.tick_count: int = 0
         self._now = time.monotonic          # injectable clock (tests)
+        self.finale_mode = os.getenv("BCP_FINALE", "")
+        self.finale = FinaleStrategy(frozenset(TRADABLE)) if self.finale_mode == "active" else None
+        self.finale_stop = pathlib.Path(__file__).resolve().parents[1] / "logs" / "FINALE.STOP"
 
         # Scenario (from WEEK_CHANGED / the mid-session SESSION_OPEN).
         self.position_limit: int | None = None
@@ -567,6 +571,15 @@ class MyTrader(Trader):
     def on_tick(self, market, portfolio) -> Signal | None:
         self.tick_count += 1
         try:
+            if self.finale_mode:
+                if (self.finale is None or self.finale_stop.exists() or self.liquidated
+                        or self.risk_off or self.in_preopen or self.in_preclose):
+                    return None
+                self._expire_halts()
+                if self.market_halt_until is not None:
+                    return None
+                return self.finale.select(market, portfolio, self._now(), self.halted,
+                                          self.week08_ssr, *self._caps())
             if self.week == 8:
                 return self._week08_signal(market, portfolio)
             signal = self._decide(market, portfolio)
@@ -593,6 +606,8 @@ class MyTrader(Trader):
     def on_ipo(self, symbol: str, lo: float, hi: float, shares: int,
                data: dict) -> tuple[int, float] | None:
         """Bid the TOP of the range (the sure allocation), in small size."""
+        if self.finale_mode:
+            return None
         try:
             if (not _valid_price(lo) or not _valid_price(hi) or hi < lo
                     or not isinstance(shares, int) or shares <= 0):
@@ -618,6 +633,10 @@ class MyTrader(Trader):
         try:
             data = data if isinstance(data, dict) else {}
             logger.info("EVENT %s — %s %s", event, message, data)
+            if self.finale is not None:
+                if event in {"SESSION_PREOPEN", "SESSION_PRECLOSE"}:
+                    self.finale.clear_feed()
+                self.finale.event(event, message, data, self._now())
             self._handle_event(event, data)
         except Exception:
             logger.exception("on_event(%s) failed — ignored", event)
@@ -767,6 +786,8 @@ class MyTrader(Trader):
 
     def on_connect(self) -> None:
         """A (re)connection: wait for fresh books before trading again."""
+        if self.finale is not None:
+            self.finale.clear_feed()
         self.connect_tick = self.tick_count
         self.active_tick = None
         self.in_preopen = False     # the venue re-sends SESSION_PREOPEN
@@ -858,6 +879,10 @@ class _SeatBot(_AdaptedTraderBot):
         self._owner.on_connect()
 
     async def listen(self) -> None:
+        if self._owner.finale_mode:
+            self.market = FinaleMarket(self._owner._now)
+            await super().listen()
+            return
         if self._owner.link_router is None:
             await super().listen()
             return
@@ -871,7 +896,12 @@ class _SeatBot(_AdaptedTraderBot):
             self._owner.week08_orders.clear()
 
     async def _place_order(self, signal: Signal) -> None:
-        if self._owner.week != 8 or self._owner.link_router is None:
+        if self._owner.finale_mode:
+            if (self._owner.finale is None or self._owner.finale_stop.exists()
+                    or not self._session_open or not self.portfolio.synced
+                    or signal.symbol not in TRADABLE):
+                return
+        elif self._owner.week != 8 or self._owner.link_router is None:
             await super()._place_order(signal)
             return
         await self._send(PlaceOrder(
@@ -927,6 +957,12 @@ class _SeatBot(_AdaptedTraderBot):
         except Exception:
             logger.exception("session hook failed — ignored")
         await super()._on_session_event(msg)
+        if self._owner.finale_mode:
+            if self._session_open and msg.event.upper() in NEWS_EVENTS | DESK_EVENTS:
+                signal = self._owner.on_tick(self.market, self.portfolio)
+                if signal is not None:
+                    await self._place_order(signal)
+            return
         if msg.event == "FLASH" and self._session_open and self._owner.week != 8:
             # Do not wait for the trading loop's next tick: the flash is
             # gone in ~2 s and the reaction time is measured.

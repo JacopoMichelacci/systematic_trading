@@ -2,6 +2,7 @@
 
     python -m team.run_block               # every seat on every venue
     python -m team.run_block --house-only  # the house venue only
+    python -m team.run_block --finale     # finale signals on the house venue
     python -m team.run_block --venues 8770,8773   # house + these team venues
     python -m team.run_block --no-broker   # trader seats only
     python -m team.run_block --start-at 15:15 --stop-at 16:35
@@ -94,10 +95,16 @@ class Seat:
         self.started_at = 0.0
         self.next_start = 0.0
         self.router_dir: str | None = None
+        self.finale_mode = ""
 
     def start(self) -> None:
         env = dict(os.environ)
         env["TEAM_ID"] = self.team_id
+        env.pop("BCP_FINALE", None)
+        if self.finale_mode:
+            env["BCP_FINALE"] = self.finale_mode
+            env.pop("BCP_WEEK08_ROUTER", None)
+            env["EXCHANGE_URL"] = self.url
         if self.router_dir:
             env["BCP_WEEK08_ROUTER"] = self.router_dir
         env["PYTHONUNBUFFERED"] = "1"
@@ -203,8 +210,20 @@ def main() -> None:
     bots = list(TRADER_IDS)
     if "--no-broker" not in sys.argv:
         bots += list(BROKER_IDS)
+    finale = "--finale" in sys.argv
+    if finale:
+        sys.path.insert(0, str(ROOT / "engine"))
+        from shared.exchange_url import SOURCE_DEFAULT, resolve_exchange_url
+
+        house, source = resolve_exchange_url(ROOT / ".env")
+        if source == SOURCE_DEFAULT:
+            sys.exit("Finale requires EXCHANGE_URL or EXCHANGE_HOST in the shell or registered .env")
+        if not os.getenv("ARENA_TOKEN", "").strip():
+            sys.exit("Finale requires your team's ARENA_TOKEN in the shell or registered .env")
+    else:
+        house = house_url()
     ports: tuple = TEAM_VENUE_PORTS
-    if "--house-only" in sys.argv:
+    if finale or "--house-only" in sys.argv:
         ports = ()
     elif "--venues" in sys.argv:
         try:
@@ -212,7 +231,7 @@ def main() -> None:
                           sys.argv[sys.argv.index("--venues") + 1].split(","))
         except (IndexError, ValueError):
             sys.exit("--venues needs ports like 8770,8773")
-    venues = venue_urls(house_url(), ports)
+    venues = venue_urls(house, ports)
     if ports and not venues:
         print("Not the hosted arena (EXCHANGE_URL is not wss://feed.…): "
               "running the house venue only.", flush=True)
@@ -221,10 +240,16 @@ def main() -> None:
         seats += [Seat(bot, "team.trader", tag, url) for bot in bots]
     print("Venues: house" + "".join(f", {t}" for t in venues), flush=True)
 
-    router = tempfile.TemporaryDirectory(prefix="arena-week08-")
+    router = None if finale else tempfile.TemporaryDirectory(prefix="arena-week08-")
     for seat in seats:
-        if seat.team_id == TRADER_IDS[0]:
+        if finale:
+            seat.url = house
+            seat.finale_mode = "active" if seat.team_id == TRADER_IDS[0] else "standby"
+        elif seat.team_id == TRADER_IDS[0]:
             seat.router_dir = router.name
+    if finale:
+        print(f"Finale trading seat: {TRADER_IDS[0]}. Other seats stay connected.", flush=True)
+        print("Pause orders with logs/FINALE.STOP, or press Ctrl-C to stop all seats.", flush=True)
 
     awake = None
     if sys.platform == "darwin" and shutil.which("caffeinate"):

@@ -424,6 +424,12 @@ def parse_message(raw: dict[str, Any]) -> BaseModel:
     msg_type = raw.get("type")
     if msg_type is None:
         raise KeyError("Message is missing required 'type' field")
+    if msg_type in ("headline", "news", "news_headline", "news_tape",
+                    "news_release", "desk_tell", "desk_signal", "house_tell", "tell"):
+        data = raw.get("data")
+        payload = {**raw, **(data if isinstance(data, dict) else {})}
+        return SessionEvent(type="session_event", event=msg_type.upper(),
+                            message=str(raw.get("message") or ""), data=payload)
     model_cls = _TYPE_MAP.get(msg_type)
     if model_cls is None:
         raise KeyError(f"Unknown message type: {msg_type!r}")

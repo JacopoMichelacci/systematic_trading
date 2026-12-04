@@ -1,0 +1,133 @@
+13:32:34 INFO    trader.trader: Connecting to wss://feed.algoarena-st.duckdns.org (EXCHANGE_URL from the shell)
+13:32:36 INFO    trader.trader: Connected to wss://feed.algoarena-st.duckdns.org as butter_chicken_pasta_trader_3 (trader)
+13:32:36 INFO    team.trader: Portfolio synced from the leaderboard: cash=237002, 13 symbols held
+13:32:36 INFO    trader.trader: Session event: FEE_SCHEDULE — Venue fee schedule: taker 400.0 bps, maker rebate -100.0 bps
+13:32:36 INFO    team.trader: EVENT FEE_SCHEDULE — Venue fee schedule: taker 400.0 bps, maker rebate -100.0 bps {'port': 8765, 'taker': 0.04, 'rebate': -0.01, 'net': 0.05, 'old': {'taker': 0.04, 'rebate': -0.01}, 'new': {'taker': 0.04, 'rebate': -0.01}}
+13:32:36 INFO    team.trader: TAKER FEE 400 bp -> liquidity-taking strategies OFF (fee limit 50 bp, BCP_TAKING not set)
+13:32:36 INFO    team.trader: POSITION LIMIT 1000 (week 10) -> our caps: 100 per seat, 500 per team
+13:32:36 INFO    trader.trader: Session event: SESSION_OPEN — Session already open — you joined mid-session.
+13:35:11 INFO    trader.trader: Session event: TRADING_RESUMED — Trading resumed on AAPL
+13:35:11 INFO    team.trader: EVENT TRADING_RESUMED — Trading resumed on AAPL {'symbol': 'AAPL'}
+13:35:11 INFO    team.trader: RESUMED: AAPL (TRADING_RESUMED) — activity resumes
+13:36:05 INFO    trader.trader: Session event: NEWS — Amazon restores full production ahead of schedule
+13:36:05 INFO    team.trader: EVENT NEWS — Amazon restores full production ahead of schedule {'symbol': 'AMZN', 'headline': 'Amazon restores full production ahead of schedule', 'source': 'The Arena Tape', 'tick': 3165901, 'id': 'N01110'}
+13:38:40 INFO    trader.trader: Session event: NEWS — GOOGL earnings fall by half on weak sales
+13:38:40 INFO    team.trader: EVENT NEWS — GOOGL earnings fall by half on weak sales {'symbol': 'GOOGL', 'headline': 'GOOGL earnings fall by half on weak sales', 'source': 'Midway Financial Times', 'tick': 3165979, 'id': 'N01188'}
+13:43:57 INFO    trader.trader: Session event: FLASH — Flash: ORCA +1.16%, reverting over 3 ticks
+13:43:57 INFO    team.trader: EVENT FLASH — Flash: ORCA +1.16%, reverting over 3 ticks {'symbol': 'ORCA', 'pct': 0.011625, 'revert_ticks': 3, 'tick': 3166150, 'session_tick': 1359, 'start_price': 30.7423}
+13:44:12 INFO    trader.trader: Session event: NEWS — META earnings fall by half on weak sales
+13:44:12 INFO    team.trader: EVENT NEWS — META earnings fall by half on weak sales {'symbol': 'META', 'headline': 'META earnings fall by half on weak sales', 'source': 'Loop Street Journal', 'tick': 3166153, 'id': 'N01362'}
+13:47:15 INFO    trader.trader: Session event: NEWS — AAPL gross margin contracts 176 bps, below forecasts
+13:47:15 INFO    team.trader: EVENT NEWS — AAPL gross margin contracts 176 bps, below forecasts {'symbol': 'AAPL', 'headline': 'AAPL gross margin contracts 176 bps, below forecasts', 'source': 'Midway Financial Times', 'tick': 3166259, 'id': 'N01468'}
+13:52:55 INFO    trader.trader: Session event: NEWS — Microsoft dividend unchanged at $5.29; record date set
+13:52:55 INFO    team.trader: EVENT NEWS — Microsoft dividend unchanged at $5.29; record date set {'symbol': 'MSFT', 'headline': 'Microsoft dividend unchanged at $5.29; record date set', 'source': 'Wacker Drive Wire', 'tick': 3166441, 'id': 'N01650'}
+13:59:01 INFO    trader.trader: Session event: NEWS — Meta cash pile grows to $35.9 billion; raises payout
+13:59:01 INFO    team.trader: EVENT NEWS — Meta cash pile grows to $35.9 billion; raises payout {'symbol': 'META', 'headline': 'Meta cash pile grows to $35.9 billion; raises payout', 'source': 'Loop Street Journal', 'tick': 3166646, 'id': 'N01855'}
+14:01:42 INFO    trader.trader: Session event: NEWS — Amazon gains as Microsoft picks it for 2028 consumer app rollout
+14:01:42 INFO    team.trader: EVENT NEWS — Amazon gains as Microsoft picks it for 2028 consumer app rollout {'symbol': 'AMZN', 'headline': 'Amazon gains as Microsoft picks it for 2028 consumer app rollout', 'source': 'Midway Financial Times', 'tick': 3166725, 'id': 'N01934'}
+14:08:02 INFO    trader.trader: Session event: NEWS — Tesla reports no material impact from Japan disruption
+14:08:02 INFO    team.trader: EVENT NEWS — Tesla reports no material impact from Japan disruption {'symbol': 'TSLA', 'headline': 'Tesla reports no material impact from Japan disruption', 'source': 'Lakeshore Newswire', 'tick': 3166924, 'id': 'N02133'}
+14:10:16 INFO    trader.trader: Session event: NEWS — Alphabet recalls streaming tier over safety concerns
+14:10:16 INFO    team.trader: EVENT NEWS — Alphabet recalls streaming tier over safety concerns {'symbol': 'GOOGL', 'headline': 'Alphabet recalls streaming tier over safety concerns', 'source': 'The Arena Tape', 'tick': 3166996, 'id': 'N02205'}
+14:12:43 INFO    trader.trader: Session event: CALENDAR — Upcoming: econ_print MARKET @ t2400
+14:12:43 INFO    team.trader: EVENT CALENDAR — Upcoming: econ_print MARKET @ t2400 {'tick': 3167071, 'week': 10, 'events': [], 'imminent': [{'kind': 'econ_print', 'tick': 2400, 'market_wide': True, 'magnitude_range': [0.02, 0.04]}], 'announce_lead': 120, 'early': False}
+14:13:01 INFO    trader.trader: Session event: FLASH — Flash: TSLA -1.09%, reverting over 3 ticks
+14:13:01 INFO    team.trader: EVENT FLASH — Flash: TSLA -1.09%, reverting over 3 ticks {'symbol': 'TSLA', 'pct': -0.010919, 'revert_ticks': 3, 'tick': 3167084, 'session_tick': 2293, 'start_price': 245.6331}
+14:16:36 INFO    trader.trader: Session event: CALENDAR_EVENT — Econ Print: market-wide moving +3.3%
+14:16:36 INFO    team.trader: EVENT CALENDAR_EVENT — Econ Print: market-wide moving +3.3% {'kind': 'econ_print', 'symbol': None, 'market_wide': True, 'pct': 0.032928, 'affected': ['AAPL', 'MSFT', 'NVDA', 'TSLA', 'AMZN', 'GOOGL', 'META', 'NFLX', 'AMD', 'INTC', 'ARENA10', 'ORCA', 'VLTA', 'LUNA'], 'ramp_ticks': 15, 'overshoot': 1.3, 'tick': 3167191}
+14:17:49 INFO    trader.trader: Session event: TRADING_HALT — Trading halted on AMD: AMD velocity halt: 5.2% move in 60s (threshold 5.0%)
+14:17:49 INFO    team.trader: EVENT TRADING_HALT — Trading halted on AMD: AMD velocity halt: 5.2% move in 60s (threshold 5.0%) {'symbol': 'AMD', 'reason': 'AMD velocity halt: 5.2% move in 60s (threshold 5.0%)', 'duration': 300, 'resume_at': 1796329369.4422257, 'halt_num': 3}
+14:17:49 WARNING team.trader: HALT: AMD for 300s — no orders in it
+14:17:56 INFO    trader.trader: Session event: TRADING_HALT — Trading halted on INTC: INTC velocity halt: 5.2% move in 60s (threshold 5.0%)
+14:17:56 INFO    team.trader: EVENT TRADING_HALT — Trading halted on INTC: INTC velocity halt: 5.2% move in 60s (threshold 5.0%) {'symbol': 'INTC', 'reason': 'INTC velocity halt: 5.2% move in 60s (threshold 5.0%)', 'duration': 300, 'resume_at': 1796329376.298097, 'halt_num': 1}
+14:17:56 WARNING team.trader: HALT: INTC for 300s — no orders in it
+14:21:48 INFO    trader.trader: Session event: NEWS — Microsoft fails to win approval for flagship device in Japan
+14:21:48 INFO    team.trader: EVENT NEWS — Microsoft fails to win approval for flagship device in Japan {'symbol': 'MSFT', 'headline': 'Microsoft fails to win approval for flagship device in Japan', 'source': 'The Arena Tape', 'tick': 3167333, 'id': 'N02542'}
+14:22:49 INFO    trader.trader: Session event: TRADING_RESUMED — Trading resumed on AMD
+14:22:49 INFO    team.trader: EVENT TRADING_RESUMED — Trading resumed on AMD {'symbol': 'AMD'}
+14:22:49 INFO    team.trader: RESUMED: AMD (TRADING_RESUMED) — activity resumes
+14:22:57 INFO    trader.trader: Session event: TRADING_RESUMED — Trading resumed on INTC
+14:22:57 INFO    team.trader: EVENT TRADING_RESUMED — Trading resumed on INTC {'symbol': 'INTC'}
+14:22:57 INFO    team.trader: RESUMED: INTC (TRADING_RESUMED) — activity resumes
+14:28:29 INFO    trader.trader: Session event: NEWS — Strong Japan demand data lifts NVIDIA sales outlook
+14:28:29 INFO    team.trader: EVENT NEWS — Strong Japan demand data lifts NVIDIA sales outlook {'symbol': 'NVDA', 'headline': 'Strong Japan demand data lifts NVIDIA sales outlook', 'source': 'Prairie Markets Daily', 'tick': 3167536, 'id': 'N02745'}
+14:32:57 INFO    trader.trader: Session event: NEWS — Amazon warns on demand, dragging Alphabet lower
+14:32:57 INFO    team.trader: EVENT NEWS — Amazon warns on demand, dragging Alphabet lower {'symbol': 'GOOGL', 'headline': 'Amazon warns on demand, dragging Alphabet lower', 'source': 'Wacker Drive Wire', 'tick': 3167669, 'id': 'N02878'}
+14:37:30 INFO    trader.trader: Session event: NEWS — Apple subscriber numbers decline for the first time
+14:37:30 INFO    team.trader: EVENT NEWS — Apple subscriber numbers decline for the first time {'symbol': 'AAPL', 'headline': 'Apple subscriber numbers decline for the first time', 'source': 'Midway Financial Times', 'tick': 3167791, 'id': 'N03000'}
+14:42:55 INFO    trader.trader: Session event: NEWS — Microsoft cash burn widens to $30.5 billion
+14:42:55 INFO    team.trader: EVENT NEWS — Microsoft cash burn widens to $30.5 billion {'symbol': 'MSFT', 'headline': 'Microsoft cash burn widens to $30.5 billion', 'source': 'Lakeshore Newswire', 'tick': 3168000, 'id': 'N03209'}
+14:43:35 INFO    trader.trader: Session event: FLASH — Flash: AMZN -1.77%, reverting over 3 ticks
+14:43:35 INFO    team.trader: EVENT FLASH — Flash: AMZN -1.77%, reverting over 3 ticks {'symbol': 'AMZN', 'pct': -0.017697, 'revert_ticks': 3, 'tick': 3168017, 'session_tick': 3226, 'start_price': 209.4193}
+14:46:12 INFO    trader.trader: Session event: NEWS — NVIDIA growth stalls; no improvement seen before 2027
+14:46:12 INFO    team.trader: EVENT NEWS — NVIDIA growth stalls; no improvement seen before 2027 {'symbol': 'NVDA', 'headline': 'NVIDIA growth stalls; no improvement seen before 2027', 'source': 'Loop Street Journal', 'tick': 3168092, 'id': 'N03301'}
+14:52:46 INFO    trader.trader: Session event: NEWS — Tesla to hold annual meeting virtually
+14:52:46 INFO    team.trader: EVENT NEWS — Tesla to hold annual meeting virtually {'symbol': 'TSLA', 'headline': 'Tesla to hold annual meeting virtually', 'source': 'Loop Street Journal', 'tick': 3168268, 'id': 'N03477'}
+14:52:50 INFO    trader.trader: Session event: CALENDAR — Upcoming: earnings TSLA @ t3600
+14:52:50 INFO    team.trader: EVENT CALENDAR — Upcoming: earnings TSLA @ t3600 {'tick': 3168271, 'week': 10, 'events': [], 'imminent': [{'kind': 'earnings', 'tick': 3600, 'symbol': 'TSLA', 'magnitude_range': [0.05, 0.1]}], 'announce_lead': 120, 'early': False}
+14:56:59 INFO    trader.trader: Session event: CALENDAR_EVENT — Earnings: TSLA moving +8.4%
+14:56:59 INFO    team.trader: EVENT CALENDAR_EVENT — Earnings: TSLA moving +8.4% {'kind': 'earnings', 'symbol': 'TSLA', 'market_wide': False, 'pct': 0.084125, 'affected': ['TSLA'], 'ramp_ticks': 15, 'overshoot': 1.3, 'tick': 3168391}
+14:56:59 INFO    team.trader: EVENT QUEUED: TSLA (CALENDAR_EVENT pct=0.084125)
+14:57:12 INFO    trader.trader: Session event: TRADING_HALT — Trading halted on TSLA: TSLA session-band halt: 25.1% from open (threshold 25.0%)
+14:57:12 INFO    team.trader: EVENT TRADING_HALT — Trading halted on TSLA: TSLA session-band halt: 25.1% from open (threshold 25.0%) {'symbol': 'TSLA', 'reason': 'TSLA session-band halt: 25.1% from open (threshold 25.0%)', 'duration': 300, 'resume_at': 1796331732.4756107, 'halt_num': 1}
+14:57:12 WARNING team.trader: HALT: TSLA for 300s — no orders in it
+15:01:21 INFO    trader.trader: Session event: NEWS — Netflix Q2 EPS of $4.81 misses consensus by 2.9%
+15:01:21 INFO    team.trader: EVENT NEWS — Netflix Q2 EPS of $4.81 misses consensus by 2.9% {'symbol': 'NFLX', 'headline': 'Netflix Q2 EPS of $4.81 misses consensus by 2.9%', 'source': 'Prairie Markets Daily', 'tick': 3168504, 'id': 'N03713'}
+15:02:14 INFO    trader.trader: Session event: TRADING_RESUMED — Trading resumed on TSLA
+15:02:14 INFO    team.trader: EVENT TRADING_RESUMED — Trading resumed on TSLA {'symbol': 'TSLA'}
+15:02:14 INFO    team.trader: RESUMED: TSLA (TRADING_RESUMED) — activity resumes
+15:02:14 INFO    trader.trader: Session event: TRADING_HALT — Trading halted on TSLA: TSLA session-band halt: 31.5% from open (threshold 25.0%)
+15:02:14 INFO    team.trader: EVENT TRADING_HALT — Trading halted on TSLA: TSLA session-band halt: 31.5% from open (threshold 25.0%) {'symbol': 'TSLA', 'reason': 'TSLA session-band halt: 31.5% from open (threshold 25.0%)', 'duration': 300, 'resume_at': 1796332034.2978883, 'halt_num': 2}
+15:02:14 WARNING team.trader: HALT: TSLA for 300s — no orders in it
+15:07:16 INFO    trader.trader: Session event: TRADING_RESUMED — Trading resumed on TSLA
+15:07:16 INFO    team.trader: EVENT TRADING_RESUMED — Trading resumed on TSLA {'symbol': 'TSLA'}
+15:07:16 INFO    team.trader: RESUMED: TSLA (TRADING_RESUMED) — activity resumes
+15:07:18 INFO    trader.trader: Session event: TRADING_HALT — Trading halted on TSLA: TSLA session-band halt: 31.0% from open (threshold 25.0%)
+15:07:18 INFO    team.trader: EVENT TRADING_HALT — Trading halted on TSLA: TSLA session-band halt: 31.0% from open (threshold 25.0%) {'symbol': 'TSLA', 'reason': 'TSLA session-band halt: 31.0% from open (threshold 25.0%)', 'duration': 300, 'resume_at': 1796332336.9378078, 'halt_num': 3}
+15:07:18 WARNING team.trader: HALT: TSLA for 300s — no orders in it
+15:07:33 INFO    trader.trader: Session event: NEWS — Kinzie Research lifts Tesla estimates after strong channel checks
+15:07:33 INFO    team.trader: EVENT NEWS — Kinzie Research lifts Tesla estimates after strong channel checks {'symbol': 'TSLA', 'headline': 'Kinzie Research lifts Tesla estimates after strong channel checks', 'source': 'The Arena Tape', 'tick': 3168671, 'id': 'N03880'}
+15:12:18 INFO    trader.trader: Session event: TRADING_RESUMED — Trading resumed on TSLA
+15:12:18 INFO    team.trader: EVENT TRADING_RESUMED — Trading resumed on TSLA {'symbol': 'TSLA'}
+15:12:18 INFO    team.trader: RESUMED: TSLA (TRADING_RESUMED) — activity resumes
+15:14:02 INFO    trader.trader: Session event: NEWS — META margins shrink for a third straight quarter
+15:14:02 INFO    team.trader: EVENT NEWS — META margins shrink for a third straight quarter {'symbol': 'META', 'headline': 'META margins shrink for a third straight quarter', 'source': 'ArenaWire', 'tick': 3168868, 'id': 'N04077'}
+15:16:12 INFO    trader.trader: Session event: NEWS — Apple suffers data breach affecting 7 million users
+15:16:12 INFO    team.trader: EVENT NEWS — Apple suffers data breach affecting 7 million users {'symbol': 'AAPL', 'headline': 'Apple suffers data breach affecting 7 million users', 'source': 'Wacker Drive Wire', 'tick': 3168936, 'id': 'N04145'}
+15:18:49 INFO    trader.trader: Session event: FLASH — Flash: LUNA -1.38%, reverting over 3 ticks
+15:18:49 INFO    team.trader: EVENT FLASH — Flash: LUNA -1.38%, reverting over 3 ticks {'symbol': 'LUNA', 'pct': -0.013761, 'revert_ticks': 3, 'tick': 3169009, 'session_tick': 4218, 'start_price': 62.8121}
+15:22:47 INFO    trader.trader: Session event: NEWS — Netflix lifts long-term margin target at investor day
+15:22:47 INFO    team.trader: EVENT NEWS — Netflix lifts long-term margin target at investor day {'symbol': 'NFLX', 'headline': 'Netflix lifts long-term margin target at investor day', 'source': 'MarketDesk', 'tick': 3169131, 'id': 'N04340'}
+15:26:31 INFO    trader.trader: Session event: NEWS — Apple loses $9.4 billion contract to Netflix; shares fall
+15:26:31 INFO    team.trader: EVENT NEWS — Apple loses $9.4 billion contract to Netflix; shares fall {'symbol': 'AAPL', 'headline': 'Apple loses $9.4 billion contract to Netflix; shares fall', 'source': 'Midway Financial Times', 'tick': 3169254, 'id': 'N04463'}
+15:32:22 INFO    trader.trader: Session event: NEWS — NVDA earnings surge 2.7% on strong AI accelerator sales
+15:32:22 INFO    team.trader: EVENT NEWS — NVDA earnings surge 2.7% on strong AI accelerator sales {'symbol': 'NVDA', 'headline': 'NVDA earnings surge 2.7% on strong AI accelerator sales', 'source': 'Prairie Markets Daily', 'tick': 3169427, 'id': 'N04636'}
+15:39:14 INFO    trader.trader: Session event: NEWS — Weak India demand data hits Meta sales outlook
+15:39:14 INFO    team.trader: EVENT NEWS — Weak India demand data hits Meta sales outlook {'symbol': 'META', 'headline': 'Weak India demand data hits Meta sales outlook', 'source': 'Midway Financial Times', 'tick': 3169633, 'id': 'N04842'}
+15:40:04 INFO    trader.trader: Session event: CALENDAR — Upcoming: dividend MSFT @ t5000
+15:40:04 INFO    team.trader: EVENT CALENDAR — Upcoming: dividend MSFT @ t5000 {'tick': 3169671, 'week': 10, 'events': [], 'imminent': [{'kind': 'dividend', 'tick': 5000, 'symbol': 'MSFT', 'amount_per_share': 0.4}], 'announce_lead': 120, 'early': False}
+15:42:46 DEBUG   trader.trader: Portfolio: net_worth=487759.30
+15:42:46 INFO    trader.trader: Session event: DIVIDEND — MSFT pays $0.40/share — longs credited, shorts debited, price marked down ex-dividend
+15:42:46 INFO    team.trader: EVENT DIVIDEND — MSFT pays $0.40/share — longs credited, shorts debited, price marked down ex-dividend {'symbol': 'MSFT', 'amount_per_share': 0.4, 'net_paid': 1747.6, 'tick': 3169791}
+15:45:02 INFO    trader.trader: Session event: NEWS — NVIDIA publishes annual sustainability report
+15:45:02 INFO    team.trader: EVENT NEWS — NVIDIA publishes annual sustainability report {'symbol': 'NVDA', 'headline': 'NVIDIA publishes annual sustainability report', 'source': 'Prairie Markets Daily', 'tick': 3169908, 'id': 'N05117'}
+15:50:26 INFO    trader.trader: Session event: NEWS — Tesla to release Q3 figures before the bell on Thursday
+15:50:26 INFO    team.trader: EVENT NEWS — Tesla to release Q3 figures before the bell on Thursday {'symbol': 'TSLA', 'headline': 'Tesla to release Q3 figures before the bell on Thursday', 'source': 'Lakeshore Newswire', 'tick': 3170090, 'id': 'N05299'}
+15:51:42 INFO    trader.trader: Session event: SSR_ON — NVDA is now under the short-sale rule — shorts must add liquidity above the bid
+15:51:42 INFO    team.trader: EVENT SSR_ON — NVDA is now under the short-sale rule — shorts must add liquidity above the bid {'symbol': 'NVDA'}
+15:55:22 INFO    trader.trader: Session event: NEWS — Netflix announces $22.4 billion buyback, its largest ever
+15:55:22 INFO    team.trader: EVENT NEWS — Netflix announces $22.4 billion buyback, its largest ever {'symbol': 'NFLX', 'headline': 'Netflix announces $22.4 billion buyback, its largest ever', 'source': 'Loop Street Journal', 'tick': 3170237, 'id': 'N05446'}
+15:59:38 INFO    trader.trader: Session event: NEWS — AMD raises full-year guidance after strong Q1
+15:59:38 INFO    team.trader: EVENT NEWS — AMD raises full-year guidance after strong Q1 {'symbol': 'AMD', 'headline': 'AMD raises full-year guidance after strong Q1', 'source': 'Lakeshore Newswire', 'tick': 3170368, 'id': 'N05577'}
+16:00:01 INFO    trader.trader: Session event: SESSION_PRECLOSE — Closing auction: limit orders only — the market closes on the cross in 12 ticks
+16:00:01 INFO    team.trader: EVENT SESSION_PRECLOSE — Closing auction: limit orders only — the market closes on the cross in 12 ticks {'ticks': 12}
+16:00:01 INFO    team.trader: Closing auction — no more orders this session
+16:00:20 INFO    trader.trader: Session event: WEEK_CHANGED — Week 0: Open play
+16:00:20 INFO    team.trader: EVENT WEEK_CHANGED — Week 0: Open play {'week': 0, 'label': 'Open play', 'flags': {'shorts_allowed': True, 'post_only_allowed': True, 'circuit_breakers': False, 'cancellation_fees': False, 'latency_enabled': False, 'multi_venue': True, 'futures_enabled': False, 'purchase_window': False}, 'position_limit': None, 'order_quota': None, 'maintenance_fraction': None, 'scoring_counts': False, 'config': {}, 'events': []}
+16:00:20 INFO    trader.trader: Session event: CALENDAR — No scheduled events this session
+16:00:20 INFO    team.trader: EVENT CALENDAR — No scheduled events this session {'tick': 3170392, 'week': 0, 'events': [], 'imminent': [], 'announce_lead': 120, 'early': False}
+16:00:26 INFO    trader.trader: Session event: AUCTION_RESULT — Closing auction complete
+16:00:26 INFO    team.trader: EVENT AUCTION_RESULT — Closing auction complete {'phase': 'close', 'symbols': {'AAPL': {'price': 284.49, 'volume': 2}, 'MSFT': {'price': 380.32, 'volume': 6}, 'NVDA': {'price': 119.32, 'volume': 3}, 'TSLA': {'price': 288.2, 'volume': 10}, 'AMZN': {'price': 206.9, 'volume': 1}, 'GOOGL': {'price': 183.57, 'volume': 1}}}
+16:00:26 INFO    team.trader: Session closed — 0 taker orders ($0), flashes answered 0 of 4 seen, keeping positions (no close-time orders, no cancels)
+16:00:26 INFO    trader.trader: Session event: SESSION_CLOSED — Trading session is now CLOSED. Flatten positions.
+16:05:00 INFO    team.trader: Stopped by Ctrl-C
