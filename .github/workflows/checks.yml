@@ -8,8 +8,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.11"}
       - run: pip install -r requirements.txt
-      - run: PYTHONPATH=engine:. pytest tests/ -q
+      - run: make test
       - name: bots import cleanly
         run: |
-          PYTHONPATH=engine:. python -c "import arena, trader.trader, broker.broker, exchange.server"
-          if [ -d team ]; then PYTHONPATH=engine:. python -c "import team.config"; fi
+          PYTHONPATH=engine:. python -c "import arena, team.trader, team.broker, exchange.server"

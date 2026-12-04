@@ -35,6 +35,7 @@ Run them all:   python -m team.run_block
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import math
 import os
@@ -45,7 +46,7 @@ import time
 # the `trader` package below lives.
 from arena import Signal, Trader  # isort: skip
 from arena.trader import _AdaptedTraderBot  # isort: skip
-from shared.messages import PlaceOrder  # isort: skip
+from shared.messages import IPOSubscribe, PlaceOrder  # isort: skip
 import trader.config as _engine_config  # isort: skip
 from trader.trader import MarketData, Portfolio  # isort: skip
 
@@ -54,6 +55,9 @@ from team.finale import DESK_EVENTS, NEWS_EVENTS, FinaleMarket, FinaleStrategy
 from team.week08 import FOLLOWERS, ORDER_AGE, QUOTE_AGE, LinkRouter, to_signal
 
 logger = logging.getLogger("team.trader")
+decision_log = logging.getLogger("team.decisions")
+decision_log.setLevel(logging.WARNING)
+decision_log.propagate = False
 
 # ── universe ────────────────────────────────────────────────────────────
 # The ten cash equities, and nothing else: no index future (margin, daily
@@ -135,6 +139,7 @@ class MyTrader(Trader):
     def __init__(self) -> None:
         self.team_id: str = os.environ.get("TEAM_ID", "")
         self.tick_count: int = 0
+        self.exchange_tick: int | None = None
         self._now = time.monotonic          # injectable clock (tests)
         self.finale_mode = os.getenv("BCP_FINALE", "")
         self.finale = FinaleStrategy(frozenset(TRADABLE)) if self.finale_mode == "active" else None
@@ -568,7 +573,45 @@ class MyTrader(Trader):
             return signal
         return None
 
+    def _trace(self, kind, market, portfolio, **fields):
+        if not decision_log.isEnabledFor(logging.INFO):
+            return
+        decision_log.info("%s", json.dumps({
+            "time": time.time(),
+            "team_id": self.team_id,
+            "venue": os.getenv("BCP_VENUE") or "house",
+            "event": kind,
+            "tick": self.tick_count,
+            "last_exchange_tick": self.exchange_tick,
+            "week": self.week,
+            "cash": portfolio.cash,
+            "positions": portfolio.positions,
+            "net_worth": portfolio.net_worth(market),
+            "realized_pnl": portfolio.realized_pnl,
+            "unrealized_pnl": portfolio.unrealized_pnl(market),
+            "fees_paid": portfolio.total_fees_paid,
+            "risk": {
+                "synced": getattr(portfolio, "synced", True),
+                "risk_off": self.risk_off,
+                "liquidated": self.liquidated,
+                "market_halt": self.market_halt_until is not None,
+                "halted_symbols": sorted(self.halted),
+                "ssr": sorted(self.week08_ssr),
+                "auction": self.in_preopen or self.in_preclose,
+                "taker_fee": self.taker_fee,
+                "position_cap": self._caps()[0],
+            },
+            **fields,
+        }, separators=(",", ":")))
+
     def on_tick(self, market, portfolio) -> Signal | None:
+        signal = self._select_signal(market, portfolio)
+        if decision_log.isEnabledFor(logging.INFO):
+            self._trace("decision", market, portfolio, source="tick",
+                        signal=signal.model_dump() if signal else None)
+        return signal
+
+    def _select_signal(self, market, portfolio) -> Signal | None:
         self.tick_count += 1
         try:
             if self.finale_mode:
@@ -895,6 +938,17 @@ class _SeatBot(_AdaptedTraderBot):
             self._owner.link_router.clear()
             self._owner.week08_orders.clear()
 
+    async def _send(self, msg) -> None:
+        if decision_log.isEnabledFor(logging.INFO) and isinstance(msg, (PlaceOrder, IPOSubscribe)):
+            self._owner._trace("order_attempt", self.market, self.portfolio,
+                               order=msg.model_dump())
+        await super()._send(msg)
+
+    def _on_trade(self, msg) -> None:
+        super()._on_trade(msg)
+        if decision_log.isEnabledFor(logging.INFO) and _engine_config.TEAM_ID in (msg.buyer_id, msg.seller_id):
+            self._owner._trace("fill", self.market, self.portfolio, fill=msg.model_dump())
+
     async def _place_order(self, signal: Signal) -> None:
         if self._owner.finale_mode:
             if (self._owner.finale is None or self._owner.finale_stop.exists()
@@ -918,6 +972,7 @@ class _SeatBot(_AdaptedTraderBot):
 
     def _on_leaderboard(self, msg) -> None:
         super()._on_leaderboard(msg)
+        self._owner.exchange_tick = msg.tick
         try:
             self._sync_from_leaderboard(msg)
         except Exception:
@@ -943,6 +998,10 @@ class _SeatBot(_AdaptedTraderBot):
             self.portfolio.positions = {
                 s: int(q) for s, q in (mine.get("positions") or {}).items()}
             self.portfolio.cash = float(mine.get("cash", self.portfolio.cash))
+            self.portfolio._net_worth = float(mine.get("net_worth", self.portfolio.cash))
+            self.portfolio.realized_pnl = float(mine.get("realized_pnl", 0.0))
+            self.portfolio._unrealized_pnl = float(mine.get("unrealized_pnl", 0.0))
+            self.portfolio.total_fees_paid = float(mine.get("total_fees_paid", 0.0))
             self.portfolio.synced = True
             logger.info("Portfolio synced from the leaderboard: cash=%.0f, "
                         "%d symbols held", self.portfolio.cash,
@@ -967,6 +1026,11 @@ class _SeatBot(_AdaptedTraderBot):
             # Do not wait for the trading loop's next tick: the flash is
             # gone in ~2 s and the reaction time is measured.
             signal = self._owner.take_flash(self.market, self.portfolio)
+            if decision_log.isEnabledFor(logging.INFO):
+                self._owner._trace("decision", self.market, self.portfolio,
+                                   source="flash", exchange_event_tick=(msg.data or {}).get("tick"),
+                                   flashed_symbol=(msg.data or {}).get("symbol"),
+                                   signal=signal.model_dump() if signal else None)
             if signal is not None:
                 try:
                     await self._place_order(signal)
@@ -988,6 +1052,8 @@ def _setup_logging() -> None:
         force=True,
     )
     logging.getLogger("trader.trader").setLevel(logging.DEBUG)
+    decision_log.addHandler(logging.FileHandler(log_dir / f"{name}.jsonl"))
+    decision_log.setLevel(logging.INFO)
 
 
 if __name__ == "__main__":

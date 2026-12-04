@@ -308,7 +308,9 @@ def week7(monkeypatch, tmp_path):
         setattr(xconfig, key, value)
 
 
-def test_week7_flashes_against_the_real_exchange(week7):
+def test_week7_flashes_against_the_real_exchange(week7, monkeypatch, caplog):
+    monkeypatch.setattr(tt.decision_log, "propagate", True)
+    caplog.set_level("INFO", logger=tt.decision_log.name)
     arena, seat = week7
     server = arena.server
     owner = seat.bot._owner
@@ -344,6 +346,18 @@ def test_week7_flashes_against_the_real_exchange(week7):
         else:
             assert price <= start * (1 - abs(pct)) + 0.011
     assert owner.flash_orders == owner.flashes_seen == len(flashes)
+
+    records = [json.loads(record.message) for record in dict.fromkeys(caplog.records)
+               if record.name == tt.decision_log.name]
+    reactions = [row for row in records if row.get("source") == "flash"]
+    attempts = [row for row in records if row["event"] == "order_attempt"]
+    assert len(reactions) == len(attempts) == len(flashes)
+    for reaction, attempt in zip(reactions, attempts, strict=True):
+        assert reaction["flashed_symbol"] == attempt["order"]["symbol"]
+        assert reaction["signal"]["side"] == attempt["order"]["side"]
+        assert reaction["risk"]["synced"]
+        assert "realized_pnl" in reaction
+    assert any(row["event"] == "fill" for row in records)
 
     # ── and nothing else: no taking at 200 bp, no cancels, no rejections ──
     assert len(seat.orders) == len(flashes)

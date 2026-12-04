@@ -1,0 +1,415 @@
+diff --git a/.github/workflows/checks.yml b/.github/workflows/checks.yml
+index ad9f81b..f643c24 100644
+--- a/.github/workflows/checks.yml
++++ b/.github/workflows/checks.yml
+@@ -8,8 +8,7 @@ jobs:
+       - uses: actions/setup-python@v5
+         with: {python-version: "3.11"}
+       - run: pip install -r requirements.txt
+-      - run: PYTHONPATH=engine:. pytest tests/ -q
++      - run: make test
+       - name: bots import cleanly
+         run: |
+-          PYTHONPATH=engine:. python -c "import arena, trader.trader, broker.broker, exchange.server"
+-          if [ -d team ]; then PYTHONPATH=engine:. python -c "import team.config"; fi
++          PYTHONPATH=engine:. python -c "import arena, team.trader, team.broker, exchange.server"
+diff --git a/phase4/EVIDENCE.md b/phase4/EVIDENCE.md
+new file mode 100644
+index 0000000..84fc058
+--- /dev/null
++++ b/phase4/EVIDENCE.md
+@@ -0,0 +1,31 @@
++# Phase 4 evidence
++
++| Deliverable | Evidence |
++| --- | --- |
++| Profiling method and before/after table | [OPS.md](OPS.md) and [profile script](../scripts/profile_phase4.py) |
++| Machine-readable decision log | [Offline exchange integration sample](offline_decision_sample.jsonl). Historical Week 7 logs predate this instrumentation. |
++| Monitoring | [Live supervisor](../team/run_block.py) prints each seat's connection state, orders, flash counts, rejections and restarts. The archived seat logs preserve the historical inputs to that view. |
++| Session 7 | [Live seat logs and count breakdown](session_w7_logs/README.md). All 20 seat connections came up before the graded open and there were no reconnects in the archived interval. All 304 observed seat-level flash events had an order acknowledgement. The bot sent no cancels. |
++| Session 8 | [Held-out lead–lag evaluation](week08_report.md) and [routing and LUNA tests](../tests/test_week08_routing.py). Live cross-venue acceptance, scored direction and lag, uptime and LUNA participation remain unverified. |
++| CI | [GitHub Actions workflow runs](https://github.com/JacopoMichelacci/systematic_trading/actions/workflows/checks.yml). Select the green run attached to the submitted commit. |
++
++## Official Session 7 and 8 recordings
++
++The checked-in evidence includes local Session 7 logs, with no exchange recording for either session. The hosted Replay tab requires teacher access. Ask the instructor for the two recordings or replay exports for **November 13** and **November 20, 2026**. A seat log or the Week 8 offline replay cannot establish the official Part A score.
++
++With an official recording available, start the local replay server from the repo root:
++
++```sh
++uv run --no-sync python scripts/replay_session.py /path/to/session_recording.jsonl --speed 5
++```
++
++For Session 7, capture the flash and order timestamps, venue, quota rejections, connection interval and cancellation fees. For Session 8, capture router decisions and order acknowledgements on both venues, the number and direction of scored follower orders, the LUNA subscribe result and allocation, and the connection interval.
++
++## Reproduce the local checks
++
++```sh
++PYTHONPATH=engine:. uv run --no-sync python scripts/profile_phase4.py --profile
++uv run --no-sync make test
++uv run --no-sync make sim
++PYTHONPATH=engine:. uv run --no-sync python -c 'import arena, team.trader, team.broker, exchange.server'
++```
+diff --git a/phase4/OPS.md b/phase4/OPS.md
+new file mode 100644
+index 0000000..8914d80
+--- /dev/null
++++ b/phase4/OPS.md
+@@ -0,0 +1,24 @@
++# Phase 4 operations · butter_chicken_pasta
++
++## Decision latency and observability
++
++I profiled the house process's routing step, which runs inside `on_tick`. The original router reread every venue's quote file on quiet ticks and rewrote pending orders until they expired. The updated router reads peer quotes when a leader move needs routing and writes order batches only when they change. Peer processes still publish their latest quotes on every step and discard expired orders.
++
++| House router workload | Before (µs/tick) | After (µs/tick) | Speedup |
++| --- | ---: | ---: | ---: |
++| Idle, five venues | 219.20 | 118.57 | 1.85× |
++| Leader trigger on 5% of ticks, five venues | 399.14 | 162.18 | 2.46× |
++
++Each measurement is the median of five 3,000-tick batches after warmup, timed with `perf_counter_ns` on macOS arm64 with Python 3.15.2. The [script](../scripts/profile_phase4.py) loads baseline commit `8ab39c8`, alternates measurement order and asserts the two versions return identical orders. The benchmark includes local file I/O. It measures the routing step, separate from network latency and logging.
++
++The live launcher prints per-seat connection, restart, order and rejection counts. Bot processes now also write one JSON line per decision, order attempt or fill to `logs/<seat>.jsonl`. Each record has a timestamp, local tick, last observed exchange tick, portfolio snapshot and risk flags. Order attempts and fills are separate from decisions because they arrive at different times. The [four-line sample](offline_decision_sample.jsonl) came from the Week 7 simulator running the real exchange and bot adapter. It shows a flash decision, an attempted order, a fill and a subsequent idle tick. The timestamp is the test run's wall clock.
++
++## Upgrade and IPO
++
++We built fee-aware venue selection. A buy minimizes ask × (1 + taker fee), and a sell maximizes bid × (1 − taker fee), using only fresh executable touches that pass the bot's local risk checks. With no eligible quote, the router skips the order. The [Week 8 evaluation](week08_report.md) reports 41 of 50 routed orders (82%) matching the follower direction at the specified lag in one held-out offline replay. That measures directional accuracy. It gives no live fill or net-return estimate. We bought nothing in purchase window 2.
++
++In the first IPO, our ORCA bid of 200 shares at $28 drew 143 shares per trader at pricing. That is why we treated the bid quantity as maximum exposure and sized the second deal smaller. The LUNA hook bids at the top of the range to stay eligible and caps the quantity by the deal size and a $10,000 notional ceiling. In the tested $45–$52 book, it sends 100 shares at $52, for $5,200 maximum per seat. We have the [ORCA live evidence](../phase1/session_w4_logs/README.md) and [LUNA protocol test](../tests/test_week08_routing.py). LUNA's live acknowledgement, allocation and listing outcome require the Session 8 recording.
++
++## Evidence
++
++The [Session 7 seat logs](session_w7_logs/README.md) show 304 accepted flash responses across 76 venue-level flashes, zero exchange errors, and zero cancels or cancellation fees. [Replay evidence and reproduction commands](EVIDENCE.md) identify what can be verified from the available files.
+diff --git a/phase4/offline_decision_sample.jsonl b/phase4/offline_decision_sample.jsonl
+new file mode 100644
+index 0000000..16c4446
+--- /dev/null
++++ b/phase4/offline_decision_sample.jsonl
+@@ -0,0 +1,4 @@
++{"time":1796344486.517399,"team_id":"bcp_trader_1","venue":"house","event":"decision","tick":462,"last_exchange_tick":240,"week":7,"cash":250000.0,"positions":{"AAPL":20,"MSFT":20,"NVDA":20,"TSLA":20,"AMZN":20,"GOOGL":20,"META":20,"NFLX":20,"AMD":20,"INTC":20},"net_worth":308040.0,"realized_pnl":0.0,"unrealized_pnl":0.0,"fees_paid":0.0,"risk":{"synced":true,"risk_off":false,"liquidated":false,"market_halt":false,"halted_symbols":[],"ssr":[],"auction":false,"taker_fee":0.02,"position_cap":100},"source":"flash","exchange_event_tick":244,"flashed_symbol":"NFLX","signal":{"type":"signal","symbol":"NFLX","side":"buy","quantity":1,"price":706.95,"confidence":1.0}}
++{"time":1796344486.51743,"team_id":"bcp_trader_1","venue":"house","event":"order_attempt","tick":462,"last_exchange_tick":240,"week":7,"cash":250000.0,"positions":{"AAPL":20,"MSFT":20,"NVDA":20,"TSLA":20,"AMZN":20,"GOOGL":20,"META":20,"NFLX":20,"AMD":20,"INTC":20},"net_worth":308040.0,"realized_pnl":0.0,"unrealized_pnl":0.0,"fees_paid":0.0,"risk":{"synced":true,"risk_off":false,"liquidated":false,"market_halt":false,"halted_symbols":[],"ssr":[],"auction":false,"taker_fee":0.02,"position_cap":100},"order":{"type":"place_order","team_id":"bcp_trader_1","symbol":"NFLX","side":"buy","order_type":"limit","stop_price":null,"price":706.95,"quantity":1}}
++{"time":1796344487.414021,"team_id":"bcp_trader_1","venue":"house","event":"fill","tick":1346,"last_exchange_tick":685,"week":7,"cash":250000.0,"positions":{"AAPL":20,"MSFT":20,"NVDA":20,"TSLA":20,"AMZN":20,"GOOGL":20,"META":20,"NFLX":20,"AMD":20,"INTC":20},"net_worth":308040.0,"realized_pnl":0.0,"unrealized_pnl":0.0,"fees_paid":0.0,"risk":{"synced":true,"risk_off":false,"liquidated":false,"market_halt":false,"halted_symbols":[],"ssr":[],"auction":false,"taker_fee":0.02,"position_cap":100},"fill":{"type":"trade_execution","trade_id":"0a3cadb1-9aa0-4ecc-9293-2b034fc67037","symbol":"NFLX","price":706.95,"quantity":1,"buyer_id":"bcp_trader_1","seller_id":"noise_0","aggressor":"sell","fee":1.060425,"maker_rebate":0.70695,"maker_id":"bcp_trader_1","taker_id":"noise_0"}}
++{"time":1796344487.414133,"team_id":"bcp_trader_1","venue":"house","event":"decision","tick":1347,"last_exchange_tick":685,"week":7,"cash":249630.9839,"positions":{"AAPL":20,"MSFT":20,"NVDA":20,"TSLA":20,"AMZN":20,"GOOGL":20,"META":20,"NFLX":21,"AMD":20,"INTC":20},"net_worth":307266.6266,"realized_pnl":0.0,"unrealized_pnl":-1111.3073,"fees_paid":0.0,"risk":{"synced":true,"risk_off":false,"liquidated":false,"market_halt":false,"halted_symbols":[],"ssr":[],"auction":false,"taker_fee":0.02,"position_cap":100},"source":"tick","signal":null}
+diff --git a/scripts/profile_phase4.py b/scripts/profile_phase4.py
+new file mode 100644
+index 0000000..06ac83c
+--- /dev/null
++++ b/scripts/profile_phase4.py
+@@ -0,0 +1,88 @@
++"""Compare the checked-in Week 8 router with its original revision."""
++
++import argparse
++import cProfile
++import gc
++from pathlib import Path
++import statistics
++import subprocess
++import tempfile
++import time
++
++from team.week08 import LinkRouter
++
++ROOT = Path(__file__).resolve().parents[1]
++BASELINE = "8ab39c8"
++
++
++def baseline_router():
++    source = subprocess.check_output(
++        ["git", "show", f"{BASELINE}:team/week08.py"], cwd=ROOT, text=True,
++    )
++    namespace = {}
++    exec(compile(source, f"{BASELINE}:team/week08.py", "exec"), namespace)
++    return namespace["LinkRouter"]
++
++
++def measure(router_class, iterations, trigger_every, profiler=None):
++    with tempfile.TemporaryDirectory() as directory:
++        router = router_class(directory, "house")
++        quotes = {"GOOGL": {"buy": 100.0, "sell": 99.99}}
++        for venue in ("8767", "8769", "8770", "8773"):
++            router._write(f"quote-{venue}.json", [100.0, 0.002, quotes])
++
++        def ticks(first_tick, count):
++            orders = []
++            for tick in range(first_tick, first_tick + count):
++                now = 100.0 + tick * 0.0001
++                if trigger_every and tick % trigger_every == 0:
++                    router.moves["GOOGL"] = ("AMD", "buy", 6, 0.002, now)
++                orders.extend(router.step(now, quotes, 0.001))
++            return orders
++
++        ticks(-100, 100)
++        gc.collect()
++        started = time.perf_counter_ns()
++        if profiler is None:
++            orders = ticks(1, iterations)
++        else:
++            orders = profiler.runcall(ticks, 1, iterations)
++        elapsed = time.perf_counter_ns() - started
++        return elapsed / iterations / 1_000, orders
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--iterations", type=int, default=3000)
++    parser.add_argument("--repeats", type=int, default=5)
++    parser.add_argument("--profile", action="store_true", help="Print cumulative cProfile stats")
++    args = parser.parse_args()
++    if args.iterations < 20 or args.repeats < 1:
++        parser.error("Use at least 20 iterations and one repeat.")
++    before = baseline_router()
++    print(f"Baseline {BASELINE}; {args.repeats} repeats of {args.iterations} ticks per version")
++    print("| Workload | Before (µs/tick) | After (µs/tick) | Speedup |")
++    print("| --- | ---: | ---: | ---: |")
++    for name, trigger_every in (("Idle", 0), ("5% leader triggers", 20)):
++        samples = {before: [], LinkRouter: []}
++        for repeat in range(args.repeats):
++            pair = (before, LinkRouter) if repeat % 2 == 0 else (LinkRouter, before)
++            results = {}
++            for router_class in pair:
++                elapsed, orders = measure(router_class, args.iterations, trigger_every)
++                samples[router_class].append(elapsed)
++                results[router_class] = orders
++            assert results[before] == results[LinkRouter], "The routers returned different orders"
++            assert len(results[before]) == (args.iterations // trigger_every if trigger_every else 0)
++        old, new = (statistics.median(samples[cls]) for cls in (before, LinkRouter))
++        print(f"| {name} | {old:.2f} | {new:.2f} | {old / new:.2f}× |")
++    if args.profile:
++        for router_class in (before, LinkRouter):
++            profiler = cProfile.Profile()
++            measure(router_class, args.iterations, 20, profiler=profiler)
++            print(f"\n{'Before' if router_class is before else 'After'}")
++            profiler.print_stats(sort="cumulative")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/team/trader.py b/team/trader.py
+index 1dfe5d5..7de1cc7 100644
+--- a/team/trader.py
++++ b/team/trader.py
+@@ -35,6 +35,7 @@ Run them all:   python -m team.run_block
+ from __future__ import annotations
+ 
+ import asyncio
++import json
+ import logging
+ import math
+ import os
+@@ -45,7 +46,7 @@ import time
+ # the `trader` package below lives.
+ from arena import Signal, Trader  # isort: skip
+ from arena.trader import _AdaptedTraderBot  # isort: skip
+-from shared.messages import PlaceOrder  # isort: skip
++from shared.messages import IPOSubscribe, PlaceOrder  # isort: skip
+ import trader.config as _engine_config  # isort: skip
+ from trader.trader import MarketData, Portfolio  # isort: skip
+ 
+@@ -54,6 +55,9 @@ from team.finale import DESK_EVENTS, NEWS_EVENTS, FinaleMarket, FinaleStrategy
+ from team.week08 import FOLLOWERS, ORDER_AGE, QUOTE_AGE, LinkRouter, to_signal
+ 
+ logger = logging.getLogger("team.trader")
++decision_log = logging.getLogger("team.decisions")
++decision_log.setLevel(logging.WARNING)
++decision_log.propagate = False
+ 
+ # ── universe ────────────────────────────────────────────────────────────
+ # The ten cash equities, and nothing else: no index future (margin, daily
+@@ -135,6 +139,7 @@ class MyTrader(Trader):
+     def __init__(self) -> None:
+         self.team_id: str = os.environ.get("TEAM_ID", "")
+         self.tick_count: int = 0
++        self.exchange_tick: int | None = None
+         self._now = time.monotonic          # injectable clock (tests)
+         self.finale_mode = os.getenv("BCP_FINALE", "")
+         self.finale = FinaleStrategy(frozenset(TRADABLE)) if self.finale_mode == "active" else None
+@@ -568,7 +573,45 @@ class MyTrader(Trader):
+             return signal
+         return None
+ 
++    def _trace(self, kind, market, portfolio, **fields):
++        if not decision_log.isEnabledFor(logging.INFO):
++            return
++        decision_log.info("%s", json.dumps({
++            "time": time.time(),
++            "team_id": self.team_id,
++            "venue": os.getenv("BCP_VENUE") or "house",
++            "event": kind,
++            "tick": self.tick_count,
++            "last_exchange_tick": self.exchange_tick,
++            "week": self.week,
++            "cash": portfolio.cash,
++            "positions": portfolio.positions,
++            "net_worth": portfolio.net_worth(market),
++            "realized_pnl": portfolio.realized_pnl,
++            "unrealized_pnl": portfolio.unrealized_pnl(market),
++            "fees_paid": portfolio.total_fees_paid,
++            "risk": {
++                "synced": getattr(portfolio, "synced", True),
++                "risk_off": self.risk_off,
++                "liquidated": self.liquidated,
++                "market_halt": self.market_halt_until is not None,
++                "halted_symbols": sorted(self.halted),
++                "ssr": sorted(self.week08_ssr),
++                "auction": self.in_preopen or self.in_preclose,
++                "taker_fee": self.taker_fee,
++                "position_cap": self._caps()[0],
++            },
++            **fields,
++        }, separators=(",", ":")))
++
+     def on_tick(self, market, portfolio) -> Signal | None:
++        signal = self._select_signal(market, portfolio)
++        if decision_log.isEnabledFor(logging.INFO):
++            self._trace("decision", market, portfolio, source="tick",
++                        signal=signal.model_dump() if signal else None)
++        return signal
++
++    def _select_signal(self, market, portfolio) -> Signal | None:
+         self.tick_count += 1
+         try:
+             if self.finale_mode:
+@@ -895,6 +938,17 @@ class _SeatBot(_AdaptedTraderBot):
+             self._owner.link_router.clear()
+             self._owner.week08_orders.clear()
+ 
++    async def _send(self, msg) -> None:
++        if decision_log.isEnabledFor(logging.INFO) and isinstance(msg, (PlaceOrder, IPOSubscribe)):
++            self._owner._trace("order_attempt", self.market, self.portfolio,
++                               order=msg.model_dump())
++        await super()._send(msg)
++
++    def _on_trade(self, msg) -> None:
++        super()._on_trade(msg)
++        if decision_log.isEnabledFor(logging.INFO) and _engine_config.TEAM_ID in (msg.buyer_id, msg.seller_id):
++            self._owner._trace("fill", self.market, self.portfolio, fill=msg.model_dump())
++
+     async def _place_order(self, signal: Signal) -> None:
+         if self._owner.finale_mode:
+             if (self._owner.finale is None or self._owner.finale_stop.exists()
+@@ -918,6 +972,7 @@ class _SeatBot(_AdaptedTraderBot):
+ 
+     def _on_leaderboard(self, msg) -> None:
+         super()._on_leaderboard(msg)
++        self._owner.exchange_tick = msg.tick
+         try:
+             self._sync_from_leaderboard(msg)
+         except Exception:
+@@ -943,6 +998,10 @@ class _SeatBot(_AdaptedTraderBot):
+             self.portfolio.positions = {
+                 s: int(q) for s, q in (mine.get("positions") or {}).items()}
+             self.portfolio.cash = float(mine.get("cash", self.portfolio.cash))
++            self.portfolio._net_worth = float(mine.get("net_worth", self.portfolio.cash))
++            self.portfolio.realized_pnl = float(mine.get("realized_pnl", 0.0))
++            self.portfolio._unrealized_pnl = float(mine.get("unrealized_pnl", 0.0))
++            self.portfolio.total_fees_paid = float(mine.get("total_fees_paid", 0.0))
+             self.portfolio.synced = True
+             logger.info("Portfolio synced from the leaderboard: cash=%.0f, "
+                         "%d symbols held", self.portfolio.cash,
+@@ -967,6 +1026,11 @@ class _SeatBot(_AdaptedTraderBot):
+             # Do not wait for the trading loop's next tick: the flash is
+             # gone in ~2 s and the reaction time is measured.
+             signal = self._owner.take_flash(self.market, self.portfolio)
++            if decision_log.isEnabledFor(logging.INFO):
++                self._owner._trace("decision", self.market, self.portfolio,
++                                   source="flash", exchange_event_tick=(msg.data or {}).get("tick"),
++                                   flashed_symbol=(msg.data or {}).get("symbol"),
++                                   signal=signal.model_dump() if signal else None)
+             if signal is not None:
+                 try:
+                     await self._place_order(signal)
+@@ -988,6 +1052,8 @@ def _setup_logging() -> None:
+         force=True,
+     )
+     logging.getLogger("trader.trader").setLevel(logging.DEBUG)
++    decision_log.addHandler(logging.FileHandler(log_dir / f"{name}.jsonl"))
++    decision_log.setLevel(logging.INFO)
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/team/week08.py b/team/week08.py
+index c18640c..7ec183d 100644
+--- a/team/week08.py
++++ b/team/week08.py
+@@ -74,21 +74,16 @@ class LinkRouter:
+ 
+     def step(self, now, quotes, fee):
+         self._write(f"quote-{self.venue}.json", [now, fee, quotes])
+-        if self.venue == "house":
++        if self.venue == "house" and self.moves:
+             grouped = {}
+-            for path in sorted(self.directory.glob("quote-*.json")):
++            for path in self.directory.glob("quote-*.json"):
+                 try:
+                     updated, taker, book = json.loads(path.read_text())
+                 except FileNotFoundError:
+                     continue  # venue just disconnected
+                 if taker is not None and now - updated <= QUOTE_AGE:
+                     grouped[path.stem.removeprefix("quote-")] = (taker, book)
+-            for venue, batch in list(self.outbox.items()):
+-                pending = [row for row in batch if now - row[-1] < ORDER_AGE]
+-                if pending:
+-                    self.outbox[venue] = pending
+-                else:
+-                    del self.outbox[venue]
++            changed = set()
+             for symbol, (leader, side, lag, change, trigger) in self.moves.items():
+                 if now - trigger >= ORDER_AGE:
+                     continue
+@@ -97,15 +92,18 @@ class LinkRouter:
+                     price = book.get(symbol, {}).get(side)
+                     if price is not None:
+                         eligible.append((venue, price, taker))
+-                best = best_venue(eligible, side)
++                best = best_venue(sorted(eligible, key=lambda quote: f"{quote[0]}.json"), side)
+                 if best:
+                     venue, price, _ = best
+-                    self.outbox.setdefault(venue, []).append(
++                    changed.add(venue)
++                    batch = self.outbox.get(venue, ())
++                    self.outbox[venue] = [row for row in batch if now - row[-1] < ORDER_AGE]
++                    self.outbox[venue].append(
+                         [symbol, side, price, leader, lag, change, trigger]
+                     )
+             self.moves.clear()
+-            for venue, batch in self.outbox.items():
+-                self._write(f"order-{venue}.json", batch)
++            for venue in changed:
++                self._write(f"order-{venue}.json", self.outbox[venue])
+         path = self.directory / f"order-{self.venue}.json"
+         try:
+             batch = json.loads(path.read_text())
+diff --git a/tests/test_team_trader_e2e.py b/tests/test_team_trader_e2e.py
+index 58f389d..c9f2468 100644
+--- a/tests/test_team_trader_e2e.py
++++ b/tests/test_team_trader_e2e.py
+@@ -308,7 +308,9 @@ def week7(monkeypatch, tmp_path):
+         setattr(xconfig, key, value)
+ 
+ 
+-def test_week7_flashes_against_the_real_exchange(week7):
++def test_week7_flashes_against_the_real_exchange(week7, monkeypatch, caplog):
++    monkeypatch.setattr(tt.decision_log, "propagate", True)
++    caplog.set_level("INFO", logger=tt.decision_log.name)
+     arena, seat = week7
+     server = arena.server
+     owner = seat.bot._owner
+@@ -345,6 +347,18 @@ def test_week7_flashes_against_the_real_exchange(week7):
+             assert price <= start * (1 - abs(pct)) + 0.011
+     assert owner.flash_orders == owner.flashes_seen == len(flashes)
+ 
++    records = [json.loads(record.message) for record in dict.fromkeys(caplog.records)
++               if record.name == tt.decision_log.name]
++    reactions = [row for row in records if row.get("source") == "flash"]
++    attempts = [row for row in records if row["event"] == "order_attempt"]
++    assert len(reactions) == len(attempts) == len(flashes)
++    for reaction, attempt in zip(reactions, attempts, strict=True):
++        assert reaction["flashed_symbol"] == attempt["order"]["symbol"]
++        assert reaction["signal"]["side"] == attempt["order"]["side"]
++        assert reaction["risk"]["synced"]
++        assert "realized_pnl" in reaction
++    assert any(row["event"] == "fill" for row in records)
++
+     # ── and nothing else: no taking at 200 bp, no cancels, no rejections ──
+     assert len(seat.orders) == len(flashes)
+     assert seat.wire.errors == [], seat.wire.errors
