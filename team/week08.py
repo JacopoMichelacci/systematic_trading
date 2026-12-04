@@ -74,21 +74,16 @@ class LinkRouter:
 
     def step(self, now, quotes, fee):
         self._write(f"quote-{self.venue}.json", [now, fee, quotes])
-        if self.venue == "house":
+        if self.venue == "house" and self.moves:
             grouped = {}
-            for path in sorted(self.directory.glob("quote-*.json")):
+            for path in self.directory.glob("quote-*.json"):
                 try:
                     updated, taker, book = json.loads(path.read_text())
                 except FileNotFoundError:
                     continue  # venue just disconnected
                 if taker is not None and now - updated <= QUOTE_AGE:
                     grouped[path.stem.removeprefix("quote-")] = (taker, book)
-            for venue, batch in list(self.outbox.items()):
-                pending = [row for row in batch if now - row[-1] < ORDER_AGE]
-                if pending:
-                    self.outbox[venue] = pending
-                else:
-                    del self.outbox[venue]
+            changed = set()
             for symbol, (leader, side, lag, change, trigger) in self.moves.items():
                 if now - trigger >= ORDER_AGE:
                     continue
@@ -97,15 +92,18 @@ class LinkRouter:
                     price = book.get(symbol, {}).get(side)
                     if price is not None:
                         eligible.append((venue, price, taker))
-                best = best_venue(eligible, side)
+                best = best_venue(sorted(eligible, key=lambda quote: f"{quote[0]}.json"), side)
                 if best:
                     venue, price, _ = best
-                    self.outbox.setdefault(venue, []).append(
+                    changed.add(venue)
+                    batch = self.outbox.get(venue, ())
+                    self.outbox[venue] = [row for row in batch if now - row[-1] < ORDER_AGE]
+                    self.outbox[venue].append(
                         [symbol, side, price, leader, lag, change, trigger]
                     )
             self.moves.clear()
-            for venue, batch in self.outbox.items():
-                self._write(f"order-{venue}.json", batch)
+            for venue in changed:
+                self._write(f"order-{venue}.json", self.outbox[venue])
         path = self.directory / f"order-{self.venue}.json"
         try:
             batch = json.loads(path.read_text())
