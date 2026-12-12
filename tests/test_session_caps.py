@@ -89,3 +89,15 @@ def test_on_matches_off_when_the_session_starts_flat():
     script = [(s, side) for s in PRICES for side in ("buy", "buy", "sell") for _ in range(5)]
     on, off = Session({}, session_caps=True), Session({})
     assert [on.tick(*step) for step in script] == [off.tick(*step) for step in script]
+
+
+def test_on_the_whole_bot_trades_a_carried_book(monkeypatch, tmp_path):
+    """The kill switch's own limits must not silence the bot the way the old caps did."""
+    monkeypatch.setenv("BCP_FINALE", "active")
+    monkeypatch.setenv("BCP_SESSION_CAPS", "1")
+    session, bot = Session(CARRIED), MyTrader()
+    bot._now, bot.finale_stop = (lambda: session.now), tmp_path / "STOP"
+    session.account.net_worth = lambda market: 473_000.0
+    session.tick("MSFT", "buy")                     # old caps: silent, but fills the books
+    signal = bot.on_tick(session.market, session.account)
+    assert (signal.symbol, signal.side) == ("MSFT", "buy")

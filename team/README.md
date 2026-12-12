@@ -114,7 +114,7 @@ more until the next `SESSION_PREOPEN`.
 
 | Variable | Default | Meaning |
 |---|---:|---|
-| `BCP_MAX_POSITION` | 100 | shares per symbol, long or short |
+| `BCP_MAX_POSITION` | 250 | shares per symbol, long or short: a quarter of the venue limit, since four seats share it |
 | `BCP_MAX_GROSS` | 300000 | dollars, summed over all positions |
 | `BCP_MAX_DAILY_LOSS` | 10000 | dollars below the session's first equity |
 
