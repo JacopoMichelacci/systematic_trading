@@ -103,3 +103,26 @@ open. Ctrl-C in the launcher terminal stops all seats. Both actions leave
 filled positions in the venue. For a manual restart, stop the old launcher,
 confirm the old seats exited, then rerun the same command. The stop file
 persists across restarts. Remove it when you mean to resume order entry.
+
+## Kill switch
+
+`team/risk_guard.py` runs first in `on_tick`, on every seat and in every mode.
+It refuses orders that would push a symbol past the position cap or the book
+past the gross cap, and it never refuses an order that reduces a position. When
+the session loss reaches the limit it closes every position and sends nothing
+more until the next `SESSION_PREOPEN`.
+
+| Variable | Default | Meaning |
+|---|---:|---|
+| `BCP_MAX_POSITION` | 100 | shares per symbol, long or short |
+| `BCP_MAX_GROSS` | 300000 | dollars, summed over all positions |
+| `BCP_MAX_DAILY_LOSS` | 10000 | dollars below the session's first equity |
+
+Failures and what to do about them: `docs/RUNBOOK.md`. To watch the kill switch
+fire against a local exchange: `PYTHONPATH=engine:. python scripts/demo_local.py`.
+
+## Branches
+
+`main` is what we run live and `develop` is the next release. Both change only
+through a pull request approved by a teammate who did not write it. Hotfixes
+branch off `main` and are merged back into `develop`.

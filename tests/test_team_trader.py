@@ -15,6 +15,7 @@ import asyncio
 
 import pytest
 from shared.messages import (
+    BookSnapshot,
     IPOSubscribe,
     Leaderboard,
     PlaceOrder,
@@ -78,6 +79,9 @@ class FakePortfolio:
 
     def can_sell(self, symbol, qty):
         return self.positions.get(symbol, 0) >= qty
+
+    def net_worth(self, market):
+        return 250_000.0        # flat equity: the kill switch stays quiet
 
 
 def ticks(bot, market, portfolio, n):
@@ -746,6 +750,11 @@ def test_sdk_answers_a_flash_from_inside_the_event_handler(monkeypatch):
     bot._on_leaderboard(leaderboard(
         [{"team_id": "butter_chicken_pasta_trader_1", "cash": 248_000.0,
           "positions": {"TSLA": 40, "AAPL": 40}}]))
+    # The venue sends every book at connect; the exposure guard needs a mark.
+    for symbol, mid in (("TSLA", 240.0), ("AAPL", 220.0)):
+        bot.market.update_book(BookSnapshot(
+            type="book_snapshot", symbol=symbol, bids=[[mid - 0.1, 10]],
+            asks=[[mid + 0.1, 10]], mid_price=mid, spread=0.2))
     event(bot, "FEE_SCHEDULE", {"taker": 0.02, "rebate": -0.005})
     event(bot, "FLASH", {"symbol": "TSLA", "pct": -0.021, "revert_ticks": 2,
                          "tick": 500, "start_price": 240.0})
