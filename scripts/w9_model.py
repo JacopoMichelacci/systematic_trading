@@ -1,9 +1,9 @@
 """Week 9 model: predict the sign of the next 10-tick mid move, split by session.
 
-    python scripts/w9_model.py TRAIN.jsonl[.gz] TEST.jsonl[.gz]
+    python scripts/w9_model.py TRAIN.jsonl.gz TEST.jsonl.gz [TEST.jsonl.gz ...]
 
 Trains a logistic regression on one recorded session and scores it, untouched,
-on a later one, next to three one-line baselines. Writes phase5/ml/results.md.
+on later ones, next to three one-line baselines. Writes phase5/ml/results.md.
 This is an offline study made after the finale. It did not trade on Dec 3.
 """
 
@@ -92,13 +92,9 @@ def hits(predicted: np.ndarray, actual: np.ndarray) -> tuple[float, float, int]:
     return rate, math.sqrt(rate * (1 - rate) / len(right)), len(right)
 
 
-def main(train_path: str, test_path: str) -> None:
+def main(train_path: str, test_paths: list[str]) -> None:
     x_train, y_train = dataset(load(train_path))
-    x_test, y_test = dataset(load(test_path))
-    moved_train, moved_test = y_train != 0, y_test != 0
-    x_train, y_train = x_train[moved_train], y_train[moved_train]
-    x_test, y_test = x_test[moved_test], y_test[moved_test]
-
+    x_train, y_train = x_train[y_train != 0], y_train[y_train != 0]
     mean, std = x_train.mean(axis=0), x_train.std(axis=0)   # training session only
     weights = fit((x_train - mean) / std, (y_train > 0).astype(float))
 
@@ -112,31 +108,31 @@ def main(train_path: str, test_path: str) -> None:
         "Baseline: momentum (sign of the 5-tick return)": lambda x: np.sign(x[:, 4]),
         "Baseline: depth imbalance sign (the finale rule)": lambda x: np.sign(x[:, 0]),
     }
-    sided = x_test[:, 4] != 0                   # rows where momentum takes a side
-    lines = [
-        "# Week 9 model: results", "",
-        f"Train: `{pathlib.Path(train_path).name}` ({len(y_train)} rows). "
-        f"Test: `{pathlib.Path(test_path).name}` ({len(y_test)} rows).", "",
-        "| Predictor | Train hit rate | Test hit rate | Std. error | Test rows | "
-        "Hit rate on momentum's rows |", "|---|---:|---:|---:|---:|---:|"]
-    for name, predict in models.items():
-        inside, _, _ = hits(predict(x_train), y_train)
-        rate, error, n = hits(predict(x_test), y_test)
-        lines.append(f"| {name} | {inside:.1%} | {rate:.1%} | {error:.1%} | {n} | "
-                     f"{hits(predict(x_test[sided]), y_test[sided])[0]:.1%} |")
-    lines += ["", f"The mid rose in {(y_train > 0).mean():.1%} of training rows and "
-              f"{(y_test > 0).mean():.1%} of test rows; rows with no move are dropped."]
-    lines += ["", "| Feature (standardised) | Weight |", "|---|---:|"]
+    lines = ["# Week 9 model: results", "",
+             f"Trained on `{pathlib.Path(train_path).name}` ({len(y_train)} rows; the mid rose in "
+             f"{(y_train > 0).mean():.1%}). Rows with no move are dropped."]
+    for path in test_paths:
+        x, y = dataset(load(path))
+        x, y = x[y != 0], y[y != 0]
+        sided = x[:, 4] != 0                    # rows where momentum takes a side
+        lines += ["", f"## Test: `{pathlib.Path(path).name}`", "",
+                  f"{len(y)} rows; the mid rose in {(y > 0).mean():.1%}. Median absolute {HORIZON}-tick move "
+                  f"{np.median(np.abs(y)) * 1e4:.1f} bp, median quoted spread {np.median(x[:, 2]) * 1e4:.1f} bp.", "",
+                  "| Predictor | Train hit rate | Test hit rate | Std. error | Test rows | Hit rate on momentum's rows |",
+                  "|---|---:|---:|---:|---:|---:|"]
+        for name, predict in models.items():
+            inside, _, _ = hits(predict(x_train), y_train)
+            rate, error, n = hits(predict(x), y)
+            lines.append(f"| {name} | {inside:.1%} | {rate:.1%} | {error:.1%} | {n} "
+                         f"| {hits(predict(x[sided]), y[sided])[0]:.1%} |")
+    lines += ["", "## Weights", "", "| Feature (standardised) | Weight |", "|---|---:|"]
     lines += [f"| {name} | {w:+.3f} |" for name, w in zip(FEATURES, weights[1:])]
-    lines += ["", f"Median absolute {HORIZON}-tick move in the test session: "
-              f"{np.median(np.abs(y_test)) * 1e4:.1f} bp. Median quoted spread: "
-              f"{np.median(x_test[:, 2]) * 1e4:.1f} bp."]
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text("\n".join(lines) + "\n")
     print(OUT.read_text())
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
+    if len(sys.argv) < 3:
         sys.exit(__doc__)
-    main(*sys.argv[1:])
+    main(sys.argv[1], sys.argv[2:])

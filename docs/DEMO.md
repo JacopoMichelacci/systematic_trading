@@ -11,8 +11,8 @@ two minutes and needs no network.
 | 2:30 | Giandomenico | The same run, after "injecting a flash crash" | `KILL SWITCH: down $…`, one `FLATTEN` per position, then net worth stops moving. Open `RiskGuard.step` and explain the latch |
 | 4:30 | Jacopo | `team/finale.py`, then `phase5/logs/butter_chicken_pasta_trader_1.log` | How a headline becomes a decision. Show `FINALE NEWS GOOGL sell` at 14:10:16, and that no `ORDER` line follows |
 | 6:00 | Jacopo | `FinaleStrategy._order` and `tests/test_session_caps.py` | Why the cap refused everything, and the flag that fixes it |
-| 7:00 | Yixiao | `team/week08.py` and `phase5/ml/results.md` | The lead-lag router. Why depth imbalance was a coin flip out of sample |
-| 8:30 | Anyone | `phase5/EVIDENCE.md` and the green CI run | Where the 3.2% came from, and what we would change first |
+| 7:00 | Yixiao | `team/week08.py`, then `phase5/REPLAY.md` and `phase5/ml/results.md` | The lead-lag router. Why depth imbalance was a coin flip, and the 10-share desk prints we should have followed |
+| 8:30 | Anyone | `phase5/EVIDENCE.md` and the latest green CI run | Where the 3.2% came from, and what we would change first |
 
 Before recording:
 
