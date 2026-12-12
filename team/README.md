@@ -118,6 +118,10 @@ more until the next `SESSION_PREOPEN`.
 | `BCP_MAX_GROSS` | 300000 | dollars, summed over all positions |
 | `BCP_MAX_DAILY_LOSS` | 10000 | dollars below the session's first equity |
 
+`BCP_SESSION_CAPS=1` (off by default) makes the finale strategy's 12-share and
+$12,000 caps count only what this session added. Without it they count inherited
+stock too, which kept the bot from trading on Dec 3.
+
 Failures and what to do about them: `docs/RUNBOOK.md`. To watch the kill switch
 fire against a local exchange: `PYTHONPATH=engine:. python scripts/demo_local.py`.
 

@@ -80,13 +80,21 @@ class FinaleMarket(MarketData):
 
 
 class FinaleStrategy:
-    def __init__(self, symbols):
+    def __init__(self, symbols, session_caps=False):
         self.symbols = symbols
+        # BCP_SESSION_CAPS: MAX_SHARES and MAX_GROSS limit what this session has
+        # added on top of `carried`, the positions held at its first decision.
+        self.session_caps = session_caps
+        self.carried = None
         self.news = {}
         self.desk = {}
         self.seen_news = set()
         self.last_desk = {}
         self.next_order = 0.0
+
+    def new_session(self):
+        self.clear_feed()
+        self.carried = None
 
     def clear_feed(self):
         self.news.clear()
@@ -131,6 +139,8 @@ class FinaleStrategy:
     def select(self, market, portfolio, now, halted, ssr, seat_cap, team_cap):
         if now < self.next_order or not portfolio.synced or not isinstance(market, FinaleMarket):
             return None
+        if self.carried is None:
+            self.carried = dict(portfolio.positions)
         for symbol, (received, side) in sorted(self.news.items(), key=lambda item: item[1][0]):
             if side and now - received <= NEWS_ORDER_WINDOW:
                 signal = self._order(market, portfolio, now, symbol, side,
@@ -181,22 +191,25 @@ class FinaleStrategy:
         own = portfolio.positions.get(symbol, 0)
         position = own + delta
         team = own + (portfolio.teammates or {}).get(symbol, 0)
-        if abs(team + delta) > team_cap or abs(position) > min(seat_cap, MAX_SHARES):
+        base = self.carried or {} if self.session_caps else {}
+        added = position - base.get(symbol, 0)
+        if abs(team + delta) > team_cap or abs(added) > min(seat_cap, MAX_SHARES):
             return None
         if side == "sell" and position < 0 and (position < -MAX_SHORT or symbol in ssr):
             return None
         if not math.isfinite(portfolio.cash) or portfolio.cash - ask * 1.05 < MIN_CASH:
             return None
 
-        gross = abs(position) * ask
-        for held, quantity in portfolio.positions.items():
+        gross = abs(added) * ask
+        for held in portfolio.positions.keys() | base.keys():
+            quantity = portfolio.positions.get(held, 0) - base.get(held, 0)
             if held == symbol or not quantity:
                 continue
             other = self._touch(market, now, held)
             if other is None:
                 return None
             gross += abs(quantity) * other[1]
-        if gross > MAX_GROSS and abs(position) >= abs(own):
+        if gross > MAX_GROSS and abs(added) >= abs(added - delta):
             return None
         return Signal(symbol=symbol, side=side, price=price, quantity=1)
 
