@@ -7,8 +7,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.11"}
-      - run: pip install -r requirements.txt
-      - run: make test
+      - run: pip install -r requirements.txt pytest-cov
+      - name: tests, with a coverage floor on our package
+        run: PYTHONPATH=engine:. python -m pytest tests/ -q --cov=team --cov-report=term --cov-fail-under=70
+      - name: end-to-end smoke, no network
+        run: PYTHONPATH=engine:. python -m sim.session
+      - name: integrated run of our bot
+        run: PYTHONPATH=engine:. python scripts/integrated_run.py
       - name: bots import cleanly
         run: |
-          PYTHONPATH=engine:. python -c "import arena, team.trader, team.broker, exchange.server"
+          PYTHONPATH=engine:. python -c "import arena, trader.trader, broker.broker, exchange.server"
+          if [ -d team ]; then PYTHONPATH=engine:. python -c "import team.config"; fi
