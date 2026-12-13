@@ -1,6 +1,6 @@
 # Season postmortem: butter_chicken_pasta
 
-**In the three-hour finale our bot sent no orders.** It stayed connected, read every headline, and refused every trade because of a position cap we set ourselves. Our seats gained 3.2% anyway, because they held stock from earlier weeks and the market rose. We take no credit for that gain. This document covers why the bot was silent, why fixing the cap alone would not have been enough, and what we would change.
+**In the three-hour finale our bot sent no orders.** It stayed connected, read every headline, and refused every trade because of a position cap we set ourselves. Our seats gained 3.2% anyway, because they held stock from earlier weeks and the market rose. We take no credit for that gain. This document covers why the bot was silent, what it would have taken to trade well, and what we would change.
 
 Our results come from our own seat logs ([phase5/EVIDENCE.md](phase5/EVIDENCE.md)). The replay comes from the venue's recording ([phase5/REPLAY.md](phase5/REPLAY.md)), which we have from 13:00 to 14:26 of the three hours.
 
@@ -31,15 +31,16 @@ The finale gain was market exposure. `trader_1` joined with $473,129, of which a
 
 **Our risk limit was wrong, not strict.** The finale code capped gross exposure at $12,000 and counted everything the seat held. With $235,815 already in the book, every opening order was over the cap before its signal was considered. Orders that reduced a position hit a second cap, 12 shares, which also counted inherited stock. Every test that expected an order started from a flat book, where the bot traded normally.
 
-**The replay confirms it, and shows a second flaw.** We ran the real bot over the venue's recording from the second we joined:
+**The replay confirms it, and shows that the fix alone was not enough.** We ran the real bot over the venue's recording from the second we joined. A tell counts as right if our orders went the way the desk traded next:
 
-| Starting book | Orders | Right after 5 ticks | Headlines traded |
-|---|---:|---:|---:|
-| Carried, as on Dec 3 | 0 | no cases | 0 |
-| Flat, as in our tests | 97 | 51% (48 of 95) | 0 |
-| Carried, caps on new trades only (our fix) | 88 | 50% (43 of 86) | 0 |
+| Starting book | Bot | Orders | Tells traded the right way | Headlines traded |
+|---|---|---:|---:|---:|
+| Carried, as on Dec 3 | As run | 0 | no cases | 0 |
+| Flat, as in our tests | As run | 97 | 12 of 18 | 0 |
+| Carried | Caps on new trades only | 88 | 12 of 16 | 0 |
+| Carried | Same, plus the tell model below | 215 | 78 of 118 (66%) | 0 |
 
-With the cap fixed, the bot trades and is right half the time. It also still misses the one headline it understood in that window. By 14:10 the order-book signal had already used up its short limit in Alphabet, so the sell had no room. A signal with no edge had crowded out one that had some.
+With only the cap fixed, the bot trades but reaches 16 tells, far short of 50. It still misses the one headline it understood in that window. By 14:10 the order-book signal had used up its short limit in Alphabet, so the sell had no room: a signal with no edge had crowded out one that had some. With the tell model the bot would have cleared the bar of 65% on 50 tells, though only just.
 
 | Time (CT) | Event | What the bot did |
 |---|---|---|
@@ -51,7 +52,7 @@ With the cap fixed, the bot trades and is right half the time. It also still mis
 | 15:01, 15:16, 15:32 | Netflix miss, Apple breach, NVIDIA surge | Called all three correctly. No orders |
 | 16:00:26 | Close | 0 orders, 0 fills, 4 flashes unanswered |
 
-**The desk's tells were in plain sight.** The desk traded under its own name, `house_desk`, 2,880 times in 86 minutes. We looked for tells in the order book and never read the trade feed. After a desk print of exactly 10 shares, the price moved the desk's way over the next 5 ticks in 75% of cases in the first half of the recording and 71% in the second (133 of 188). After ten prints in a row on one side, it moved the other way about two times in three. We found these patterns afterwards and the venue has not published its rule, but the 65% bar was within reach.
+**The desk's tells were in plain sight.** The desk traded under its own name, `house_desk`, 2,880 times in 86 minutes. Its small prints announce its large orders. We looked for tells in the order book and never read the trade feed. The course's Week 9 pack, dated Nov 7, held 200 sessions of training history, and nothing in our repo used it.
 
 **The news model was careful but nearly blind.** Of the 28 headlines we saw live, we labelled 23 as directional by hand. The lexicon called 4 correctly (17%), none wrongly, and abstained on 19. It abstained on all 5 neutral ones. It knew "misses" but not "earnings fall by half". We had time to do better: 10 ticks after a headline the price had often barely moved, and by 60 ticks it agreed with our label in 6 of 8 cases. The repo has no recorded score on the practice headline set.
 
@@ -61,27 +62,32 @@ With the cap fixed, the bot trades and is right half the time. It also still mis
 
 ### Machine learning
 
-No trained model ran on Dec 3. We built this one afterwards to test the rule we had traded. The **label** is the sign of the mid-price move over the next 10 ticks, with no overlapping rows. The **features** are depth imbalance, microprice tilt, relative spread, and 1, 5 and 20-tick returns. The **split** is by session: trained on week 2 (1,104 rows), then scored on two later sessions.
+No trained model ran on Dec 3. We built this one afterwards from the Week 9 history.
 
-| Predictor | Week 4 (455 rows) | Finale, to 14:26 (803 rows) |
+- **Label:** the direction of the desk's large order three ticks after a small print, or none. We did not use the price, because the desk later trades back to flat and moves it again.
+- **Features:** the print's size, whether it repeats the side of the desk's previous small print in that stock, the gap since the last print, the desk's position, 10-tick momentum and book imbalance.
+- **Split by session:** 140 train, 60 test. The finale tape is a second test.
+
+| Predictor | 60 test sessions | Finale: desk's next trades |
 |---|---:|---:|
-| Logistic regression | 64.2% | 50.9% |
-| Majority class of the training session | 64.2% | 50.2% |
-| Momentum, sign of the 5-tick return (150 and 479 rows) | 78.0% | 55.9% |
-| Depth imbalance, our finale rule | 49.6% | 50.7% |
+| Lookup table on size and repeated side | 84.5% ± 0.2 | 68.9% ± 2.4 |
+| Gradient boosting on all six features | 84.0% ± 0.2 | not run |
+| Follow the tell's side (`w9_starter.py` baseline) | 49.8% | 51.7% |
+| 10-tick momentum (`w9_starter.py` baseline) | 50.1% | not run |
+| Book imbalance, the rule we traded | 49.9% | not run |
 
-Standard errors are 2 to 3 points. The regression never beats always saying "up", and what it learned in week 2 was gone by the finale. The imbalance rule was a coin flip in every session we have. Reading who was trading was worth more than any feature of the book. We chose these baselines ourselves, since `w9_starter.py` is not in the repo.
+Two features carry the whole signal, so the bot uses the table. A buy of 1 share after another buy means the desk will buy. After a sell, it means the desk will sell. The live score is lower partly because the desk's orders were split: on the 118 finale tells followed by a clean large order, the table is right 83.9% of the time.
 
 ## Another month, in order
 
 1. **Alert on silence.** Page someone when a bot that should be trading has sent nothing for ten minutes. On Dec 3 that alarm would have rung at 1:42 pm, with over two hours left to fix the cap.
 2. **Test from the book we will actually hold.** Start every rehearsal from the seat's real positions. The bug is invisible from a flat book.
-3. **Read the trade feed.** Follow the desk's 10-share prints and drop the imbalance rule. It is the largest edge we have evidence for.
+3. **Use the course's data before the block.** The rule was learnable from the Week 9 pack, and the table takes seconds to train. This was the cheapest edge of the season.
 4. **Give each signal its own risk budget,** and only after it has an out-of-sample hit rate on file. The weaker signal must not be able to block the better one.
 5. **Replace the lexicon with a trained classifier.** It covered 17% of directional headlines against a bar of 65%.
 6. **Quote to the desk with the broker seat, and size the inherited exposure.** Half of our equity followed the market by accident.
 
-**Already done:** a flag that makes the caps count only what the session adds ([pull request 10](https://github.com/JacopoMichelacci/systematic_trading/pull/10)), and a tested kill switch that never refuses a risk-reducing order (`team/risk_guard.py`).
+**Already done:** a flag that makes the caps count only what the session adds ([pull request 10](https://github.com/JacopoMichelacci/systematic_trading/pull/10)), the tell model behind its own flag (`team/tells.py`), and a tested kill switch that never refuses a risk-reducing order (`team/risk_guard.py`).
 
 ## Who did what
 

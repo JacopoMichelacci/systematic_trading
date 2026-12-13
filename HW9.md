@@ -15,7 +15,7 @@ Team butter_chicken_pasta: Saatvik Rao, Jacopo Michelacci, Yixiao Zhang, Giandom
 
 ## 1. Tests
 
-97 new tests, 554 in total. The suite needs no network. One smoke check asks Yahoo for a live price and skips itself when offline.
+110 new tests, 567 in total. The suite needs no network. One smoke check asks Yahoo for a live price and skips itself when offline.
 
 - **Async:** a headline travels through the real SDK handler, and only the one we take a side on produces an order.
 - **Failure injection:** a market whose every query raises, and books that are empty, one-sided, crossed, zero, NaN or stale. `on_tick` returns None each time, and the bot trades again when the book recovers.

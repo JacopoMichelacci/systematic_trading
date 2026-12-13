@@ -24,14 +24,15 @@ import sys
 from collections import Counter, defaultdict
 from types import SimpleNamespace
 
-from shared.messages import BookSnapshot
+from shared.messages import BookSnapshot, TradeExecution
 
 from team.finale import FinaleMarket, headline_side
+from team.tells import DESK, MAX_TELL
 from team.trader import TRADABLE, MyTrader
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CENTRAL = datetime.timezone(datetime.timedelta(hours=-6))
-DESK, TEAM, TAKER_FEE = "house_desk", "butter_chicken_pasta", 0.04
+TEAM, TAKER_FEE = "butter_chicken_pasta", 0.04
 CARRIED_STOCK, CASH = 235_815.0, 237_314.0      # trader_1 at connect, from its log
 JOINED = "13:32:36"
 
@@ -68,62 +69,44 @@ class Marks:
         return last / first - 1
 
 
-def desk_trades(records: list[dict]) -> list[SimpleNamespace]:
-    """The desk's prints with direction, size and length of the one-way streak."""
-    out, last = [], {}
+def tell_moments(records: list[dict]) -> list[SimpleNamespace]:
+    """The desk's small orders, with the side of its net trades 3 to 6 ticks later.
+
+    Tells with no later desk trades, or balanced ones, announce nothing and are
+    left out. Prints of one tick and side are one order.
+    """
+    orders: dict[str, dict[tuple[int, int], int]] = defaultdict(lambda: defaultdict(int))
+    seen: dict[tuple[str, int, int], float] = {}
     for r in records:
         m = r["msg"]
-        if m["type"] != "trade_execution" or DESK not in (m["buyer_id"], m["seller_id"]):
-            continue
-        side = 1 if m["buyer_id"] == DESK else -1
-        before = last.get(m["symbol"])
-        run = before is not None and before.side == side and r["tick"] - before.tick <= 15
-        print_ = SimpleNamespace(tick=r["tick"], symbol=m["symbol"], side=side, size=m["quantity"],
-                                 streak=before.streak + 1 if run else 1)
-        last[m["symbol"]] = print_
-        out.append(print_)
+        if m["type"] == "trade_execution" and DESK in (m["buyer_id"], m["seller_id"]):
+            side = 1 if m["buyer_id"] == DESK else -1
+            orders[m["symbol"]][r["tick"], side] += m["quantity"]
+            seen.setdefault((m["symbol"], r["tick"], side), r["ts"])
+    out = []
+    for symbol, desk in orders.items():
+        for (tick, own), shares in desk.items():
+            if shares <= MAX_TELL:
+                after = sum(q * side for (t, side), q in desk.items() if tick + 3 <= t <= tick + 6)
+                if after:
+                    out.append(SimpleNamespace(symbol=symbol, tick=tick, ts=seen[symbol, tick, own],
+                                               side=1 if after > 0 else -1))
     return out
 
 
-def follow(prints, marks: Marks, rule, horizon: int) -> tuple[int, int]:
-    """(hits, moments) of trading with the desk one tick after a print `rule`
-    picks. A symbol is not re-entered until the previous horizon has ended."""
-    hits = moments = 0
-    busy: dict[str, int] = {}
-    for p in prints:
-        if not rule(p) or p.tick < busy.get(p.symbol, 0):
-            continue
-        move = marks.move(p.symbol, p.tick + 1, p.tick + 1 + horizon)
-        if move:
-            busy[p.symbol] = p.tick + horizon
-            moments += 1
-            hits += move * p.side > 0
-    return hits, moments
+def graded(orders, moments) -> tuple[int, int]:
+    """(right, scored): our net orders from each tell to 5 ticks after it."""
+    right = scored = 0
+    for m in moments:
+        net = sum(o.side for o in orders if o.symbol == m.symbol and o.ts > m.ts and o.tick <= m.tick + 5)
+        if net:
+            scored += 1
+            right += net * m.side > 0
+    return right, scored
 
 
 def rate(hits: int, n: int) -> str:
     return f"{hits / n:.0%} ({hits} of {n})" if n else "no cases"
-
-
-def desk_section(records, marks: Marks) -> list[str]:
-    prints = desk_trades(records)
-    middle = (prints[0].tick + prints[-1].tick) // 2
-    halves = [p for p in prints if p.tick <= middle], [p for p in prints if p.tick > middle]
-    rules = [("Every print", lambda p: True), ("Print of exactly 10 shares", lambda p: p.size == 10),
-             ("First print of a streak, 8 shares or more", lambda p: p.streak == 1 and p.size >= 8),
-             ("Print of 1 to 8 shares", lambda p: p.size <= 8),
-             ("10th or later print of a one-way streak", lambda p: p.streak >= 10)]
-    rows = [f"The desk traded under its own name, `{DESK}`: {len(prints):,} prints in this recording. "
-            "We chose these rules after looking at the whole recording, so agreement between the two halves "
-            "shows they are stable. It is not a clean out-of-sample test.", "",
-            "| Follow the desk after | First half, 5 ticks | Second half, 5 ticks | Second half, 20 ticks |",
-            "|---|---:|---:|---:|"]
-    for name, rule in rules:
-        cells = [rate(*follow(half, marks, rule, horizon))
-                 for half, horizon in ((halves[0], 5), (halves[1], 5), (halves[1], 20))]
-        rows.append(f"| {name} | " + " | ".join(cells) + " |")
-    return rows + ["", "Below 50% means the price went against the desk. The venue has not published the "
-                   "hidden rule, so this is our reading of the tape and not the official scoring."]
 
 
 def news_section(records, marks: Marks) -> list[str]:
@@ -149,10 +132,11 @@ def news_section(records, marks: Marks) -> list[str]:
             f"label in {agree['yes']} of {agree['n']} cases.", "", *rows]
 
 
-def replay_bot(records, positions: dict[str, int], session_caps: bool) -> list[SimpleNamespace]:
+def replay_bot(records, positions: dict[str, int], flags: tuple[str, ...]) -> list[SimpleNamespace]:
     """Every order the real finale bot sends on this tape."""
     os.environ["BCP_FINALE"] = "active"
-    os.environ["BCP_SESSION_CAPS"] = "1" if session_caps else ""
+    for flag in ("BCP_SESSION_CAPS", "BCP_TELL_MODEL"):
+        os.environ[flag] = "1" if flag in flags else ""
     bot, now = MyTrader(), [0.0]
     bot._now, bot.finale_stop = (lambda: now[0]), pathlib.Path("/nonexistent")
     market, orders = FinaleMarket(bot._now), []
@@ -176,7 +160,7 @@ def replay_bot(records, positions: dict[str, int], session_caps: bool) -> list[S
         sign = 1 if order.side == "buy" else -1
         account.positions[order.symbol] = account.positions.get(order.symbol, 0) + sign
         account.cash -= order.price * (sign + TAKER_FEE)
-        orders.append(SimpleNamespace(tick=tick, symbol=order.symbol, side=sign, price=order.price,
+        orders.append(SimpleNamespace(tick=tick, ts=now[0], symbol=order.symbol, side=sign, price=order.price,
                                       news=source[0] == "NEWS"))
 
     due = 0.0
@@ -186,6 +170,8 @@ def replay_bot(records, positions: dict[str, int], session_caps: bool) -> list[S
         now[0], m = r["ts"], r["msg"]
         if m["type"] == "book_snapshot":
             market.update_book(BookSnapshot(**m))
+        elif m["type"] == "trade_execution":
+            market.update_trade(TradeExecution(**m))
         elif m["type"] == "session_event" and m["event"] not in ("SESSION_OPEN", "SESSION_CLOSED"):
             bot.on_event(m["event"], m["message"], m["data"])
             if m["event"] == "NEWS":
@@ -199,18 +185,19 @@ def replay_bot(records, positions: dict[str, int], session_caps: bool) -> list[S
 def bot_section(records, marks: Marks) -> list[str]:
     prices = {s: marks.prices[s][bisect.bisect_right(marks.ticks[s], 3165787) - 1] for s in TRADABLE}
     carried = {s: round(CARRIED_STOCK / len(TRADABLE) / p) for s, p in prices.items()}
+    moments = [m for m in tell_moments(records) if m.tick >= 3165787]
     rows = ["We know how much stock `trader_1` held, not which: the replay spreads $235,815 equally over "
-            "the ten equities.", "",
-            "| Starting book | Caps | Orders | On news | Book orders right after 5 ticks | Taker fees |",
+            "the ten equities. A tell is scored if the desk traded one way 3 to 6 ticks after it and our net "
+            "orders from the tell to 5 ticks later took a side. This is our reading of the grading rule.", "",
+            "| Starting book | Flags | Orders | On news | Tells traded the right way | Taker fees |",
             "|---|---|---:|---:|---:|---:|"]
-    for name, book, flag in (("Carried, as on Dec 3", carried, False), ("Flat, as in our tests", {}, False),
-                             ("Carried", carried, True)):
-        orders = replay_bot(records, book, flag)
-        moves = [(o, marks.move(o.symbol, o.tick + 1, o.tick + 6)) for o in orders if not o.news]
-        moves = [(o, x) for o, x in moves if x]
-        right = sum(x * o.side > 0 for o, x in moves)
-        rows.append(f"| {name} | {'Session only' if flag else 'As run'} | {len(orders)} "
-                    f"| {sum(o.news for o in orders)} | {rate(right, len(moves))} "
+    for name, book, flags in (
+            ("Carried, as on Dec 3", carried, ()), ("Flat, as in our tests", {}, ()),
+            ("Carried", carried, ("BCP_SESSION_CAPS",)),
+            ("Carried", carried, ("BCP_SESSION_CAPS", "BCP_TELL_MODEL"))):
+        orders = replay_bot(records, book, flags)
+        rows.append(f"| {name} | {', '.join(f'`{f}`' for f in flags) or 'none, as run'} | {len(orders)} "
+                    f"| {sum(o.news for o in orders)} | {rate(*graded(orders, moments))} "
                     f"| ${sum(o.price for o in orders) * TAKER_FEE:,.0f} |")
     return rows
 
@@ -245,7 +232,6 @@ def main(paths: list[str]) -> None:
             f"{clock(records[-1]['ts'])} CT. The block ended at 16:00.",
             "", "## Who traded", "", *field_section(records),
             "", "## Our bot on the recorded market, from 13:32:36", "", *bot_section(records, marks),
-            "", "## The desk's tells", "", *desk_section(records, marks),
             "", "## The news tape", "", *news_section(records, marks)]
     (ROOT / "phase5" / "REPLAY.md").write_text("\n".join(body) + "\n")
     print("\n".join(body))

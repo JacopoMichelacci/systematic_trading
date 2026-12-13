@@ -2,6 +2,7 @@
 
 import pathlib
 import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -25,13 +26,20 @@ def test_moves_use_the_last_mark_and_never_leave_the_recording():
     assert marks.move("AAPL", 15, 21) is None and marks.move("AAPL", 9, 15) is None
 
 
-def test_a_streak_ends_on_a_new_side_or_a_long_gap():
-    tape = [desk(1, 1, 5), desk(2, 1, 5), desk(3, -1, 5), desk(4, -1, 5), desk(40, -1, 5), desk(41, -1, 5, "AMD")]
-    assert [p.streak for p in fr.desk_trades(tape)] == [1, 2, 1, 2, 1, 1]
+def test_a_tell_is_scored_by_what_the_desk_does_next():
+    tape = [desk(1, 1, 3), desk(4, -1, 15), desk(5, -1, 15),    # tell, then selling
+            desk(30, 1, 5), desk(30, 1, 9),                     # 14 shares in one tick: not a tell
+            desk(60, -1, 4)]                                    # nothing follows
+    (moment,) = fr.tell_moments(tape)
+    assert (moment.tick, moment.side) == (1, -1)
 
 
-def test_following_the_desk_enters_after_the_print_and_never_overlaps():
-    rising = [book(t, 100.0 + t) for t in range(40)]
-    prints = fr.desk_trades([desk(1, 1, 10), desk(3, 1, 10), desk(10, -1, 10), desk(20, 1, 4)])
-    # The print at 3 falls inside the first trade; the sell at 10 is wrong in a rising market.
-    assert fr.follow(prints, fr.Marks(rising), lambda p: p.size == 10, 5) == (1, 2)
+def test_orders_are_graded_on_their_net_side_within_five_ticks():
+    def order(tick, side, symbol="AAPL"):
+        return SimpleNamespace(tick=int(tick), ts=tick, side=side, symbol=symbol)
+
+    moments = [SimpleNamespace(symbol="AAPL", tick=10, ts=10.2, side=-1)]
+    assert fr.graded([order(11, -1)], moments) == (1, 1)
+    assert fr.graded([order(10.7, -1)], moments) == (1, 1)      # same tick, after the print
+    assert fr.graded([order(11, 1), order(12, 1), order(15, -1)], moments) == (0, 1)
+    assert fr.graded([order(10, -1), order(16, -1), order(11, -1, "AMD")], moments) == (0, 0)

@@ -24,27 +24,14 @@ Trades naming one of our seats: **0**. Takers paid 400 bp. The maker rebate was 
 
 ## Our bot on the recorded market, from 13:32:36
 
-We know how much stock `trader_1` held, not which: the replay spreads $235,815 equally over the ten equities.
+We know how much stock `trader_1` held, not which: the replay spreads $235,815 equally over the ten equities. A tell is scored if the desk traded one way 3 to 6 ticks after it and our net orders from the tell to 5 ticks later took a side. This is our reading of the grading rule.
 
-| Starting book | Caps | Orders | On news | Book orders right after 5 ticks | Taker fees |
+| Starting book | Flags | Orders | On news | Tells traded the right way | Taker fees |
 |---|---|---:|---:|---:|---:|
-| Carried, as on Dec 3 | As run | 0 | 0 | no cases | $0 |
-| Flat, as in our tests | As run | 97 | 0 | 51% (48 of 95) | $969 |
-| Carried | Session only | 88 | 0 | 50% (43 of 86) | $897 |
-
-## The desk's tells
-
-The desk traded under its own name, `house_desk`: 2,880 prints in this recording. We chose these rules after looking at the whole recording, so agreement between the two halves shows they are stable. It is not a clean out-of-sample test.
-
-| Follow the desk after | First half, 5 ticks | Second half, 5 ticks | Second half, 20 ticks |
-|---|---:|---:|---:|
-| Every print | 47% (209 of 444) | 50% (266 of 530) | 48% (118 of 246) |
-| Print of exactly 10 shares | 75% (98 of 131) | 71% (133 of 188) | 55% (59 of 107) |
-| First print of a streak, 8 shares or more | 73% (85 of 117) | 73% (102 of 140) | 58% (58 of 100) |
-| Print of 1 to 8 shares | 47% (162 of 346) | 46% (195 of 420) | 46% (104 of 224) |
-| 10th or later print of a one-way streak | 31% (12 of 39) | 36% (21 of 59) | 33% (14 of 43) |
-
-Below 50% means the price went against the desk. The venue has not published the hidden rule, so this is our reading of the tape and not the official scoring.
+| Carried, as on Dec 3 | none, as run | 0 | 0 | no cases | $0 |
+| Flat, as in our tests | none, as run | 97 | 0 | 67% (12 of 18) | $969 |
+| Carried | `BCP_SESSION_CAPS` | 88 | 0 | 75% (12 of 16) | $897 |
+| Carried | `BCP_SESSION_CAPS`, `BCP_TELL_MODEL` | 215 | 0 | 66% (78 of 118) | $2,735 |
 
 ## The news tape
 
