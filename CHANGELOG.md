@@ -4,6 +4,14 @@ Versions follow MAJOR.MINOR.PATCH. The bot that ran on Dec 3, 2026 is 1.0.0.
 
 ## Unreleased
 
+## 1.1.2 (2026-12-12)
+
+Documentation only; the bot is the same as in 1.1.1.
+
+- Postmortem: adds the earlier price study and ranks the reduce-only fix first.
+- Restores that study's script, `scripts/w9_model.py`.
+- Demo script matching the final video, and the git flow evidence for HW 9.
+
 ## 1.1.1 (2026-12-12)
 
 - Fix: the bot remembered headlines across sessions, so one left running ignored a

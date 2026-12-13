@@ -2,8 +2,8 @@ Phase 5 - Season Finale: Demo & Postmortem
 Team: butter_chicken_pasta
 Members: Giandomenico Porfidia, Jacopo Michelacci, Yixiao Zhang
 
-Postmortem: https://github.com/JacopoMichelacci/systematic_trading/blob/v1.1.1/POSTMORTEM.md (PDF attached)
+Postmortem: https://github.com/JacopoMichelacci/systematic_trading/blob/v1.1.2/POSTMORTEM.md (PDF attached)
 Demo recording: [PASTE THE VIDEO LINK]
-Final repository at the season tag: https://github.com/JacopoMichelacci/systematic_trading/tree/v1.1.1
+Final repository at the season tag: https://github.com/JacopoMichelacci/systematic_trading/tree/v1.1.2
 
 Who did what: Giandomenico Porfidia wrote the week 4 IPO bidding, the risk-first trader, the block supervisor, the week 7 flash response, and the kill switch, tests and analysis for this release, and presents startup and the kill switch. Yixiao Zhang wrote the week 3 and 4 strategies and the week 8 lead-lag router, and presents the signals and the Week 9 model. Jacopo Michelacci set up the environment, wrote the first market-making bot, the finale strategy and the Phase 4 operations report, packaged the first Phase 5 release, and presents the finale and its lessons. Saatvik Rao, who has since left the team, set up the repo and wrote the Level 1 bot and the UML. We used GenAI as a pair programmer, including for the final tests and analysis.
