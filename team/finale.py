@@ -107,6 +107,7 @@ class FinaleStrategy:
     def new_session(self):
         self.clear_feed()
         self.carried = None
+        self.seen_news.clear()
 
     def clear_feed(self):
         self.news.clear()

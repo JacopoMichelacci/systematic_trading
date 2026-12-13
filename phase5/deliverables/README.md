@@ -16,3 +16,4 @@
 - `session9-live-reference`: the bot and seat logs of Dec 3.
 - `season-finale`: the first Phase 5 package, with the earlier postmortem.
 - `v1.1.0`: the release with the kill switch, the tests and this postmortem.
+- `v1.1.1`: the hotfix on top of it. **This is the version we submit.**

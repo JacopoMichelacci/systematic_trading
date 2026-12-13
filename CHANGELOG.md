@@ -4,6 +4,11 @@ Versions follow MAJOR.MINOR.PATCH. The bot that ran on Dec 3, 2026 is 1.0.0.
 
 ## Unreleased
 
+## 1.1.1 (2026-12-12)
+
+- Fix: the bot remembered headlines across sessions, so one left running ignored a
+  headline that came back in a later session.
+
 ## 1.1.0 (2026-12-12)
 
 - Kill switch at the top of `on_tick`: position cap, gross cap, and a daily-loss
