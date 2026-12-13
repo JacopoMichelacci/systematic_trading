@@ -127,6 +127,10 @@ DEFAULT_HALT_SEC = 300.0            # the venue's per-symbol halt
 HALT_GRACE_SEC = 20.0               # only if TRADING_RESUMED never arrives
 
 
+def _flag(name: str) -> bool:
+    return os.getenv(name, "").lower() in ("1", "true", "on", "yes")
+
+
 def _valid_price(price) -> bool:
     """Reject missing, boolean, non-finite or non-positive prices."""
     return (isinstance(price, (int, float)) and not isinstance(price, bool)
@@ -143,7 +147,11 @@ class MyTrader(Trader):
         self.exchange_tick: int | None = None
         self._now = time.monotonic          # injectable clock (tests)
         self.finale_mode = os.getenv("BCP_FINALE", "")
-        self.finale = FinaleStrategy(frozenset(TRADABLE)) if self.finale_mode == "active" else None
+        self.finale = (FinaleStrategy(
+            frozenset(TRADABLE),
+            session_caps=_flag("BCP_SESSION_CAPS"),
+            tell_model=_flag("BCP_TELL_MODEL"),
+        ) if self.finale_mode == "active" else None)
         self.finale_stop = pathlib.Path(__file__).resolve().parents[1] / "logs" / "FINALE.STOP"
 
         # The kill switch: consulted before any signal logic, on every path.
@@ -704,7 +712,9 @@ class MyTrader(Trader):
             data = data if isinstance(data, dict) else {}
             logger.info("EVENT %s — %s %s", event, message, data)
             if self.finale is not None:
-                if event in {"SESSION_PREOPEN", "SESSION_PRECLOSE"}:
+                if event == "SESSION_PREOPEN":
+                    self.finale.new_session()
+                elif event == "SESSION_PRECLOSE":
                     self.finale.clear_feed()
                 self.finale.event(event, message, data, self._now())
             self._handle_event(event, data)

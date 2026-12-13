@@ -46,7 +46,7 @@ def _env_float(name: str, default: float) -> float:
 class GuardLimits:
     """The three hard limits of one seat."""
 
-    max_position: int = 100             # shares per symbol, long or short
+    max_position: int = 250             # a quarter of the venue limit (four seats)
     max_gross: float = 300_000.0        # sum of |shares| x price
     max_daily_loss: float = 10_000.0    # dollars below the session's first equity
 

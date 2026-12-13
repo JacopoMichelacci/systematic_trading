@@ -114,15 +114,24 @@ more until the next `SESSION_PREOPEN`.
 
 | Variable | Default | Meaning |
 |---|---:|---|
-| `BCP_MAX_POSITION` | 100 | shares per symbol, long or short |
+| `BCP_MAX_POSITION` | 250 | shares per symbol, long or short: a quarter of the venue limit, since four seats share it |
 | `BCP_MAX_GROSS` | 300000 | dollars, summed over all positions |
 | `BCP_MAX_DAILY_LOSS` | 10000 | dollars below the session's first equity |
+
+`BCP_SESSION_CAPS=1` (off by default) makes the finale strategy's 12-share and
+$12,000 caps count only what this session added. Without it they count inherited
+stock too, which kept the bot from trading on Dec 3.
+
+`BCP_TELL_MODEL=1` (off by default) trades the house desk's tells with the table
+in `team/tells.py` in place of the depth-imbalance rule. `scripts/w9_tells.py`
+learns and scores that table.
 
 Failures and what to do about them: `docs/RUNBOOK.md`. To watch the kill switch
 fire against a local exchange: `PYTHONPATH=engine:. python scripts/demo_local.py`.
 
 ## Branches
 
-`main` is what we run live and `develop` is the next release. Both change only
-through a pull request approved by a teammate who did not write it. Hotfixes
+`main` is what we run live and `develop` is the next release. By
+convention both change through a pull request approved by a teammate who did not
+write it. GitHub does not enforce this. Hotfixes
 branch off `main` and are merged back into `develop`.

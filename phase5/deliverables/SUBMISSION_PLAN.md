@@ -1,5 +1,10 @@
 # Phase 5 submission plan
 
+> **Superseded.** These are planning notes from before we had the exchange's
+> recording and the Week 9 pack. The open questions below are answered in
+> [POSTMORTEM.md](../../POSTMORTEM.md), [REPLAY.md](../REPLAY.md) and
+> [ml/results.md](../ml/results.md), as far as our records allow.
+
 The final submission is due Saturday, December 12, 2026 at 11:59 p.m. CT. This is the team’s first submission. Use the four official Part A check lines as evidence for the postmortem.
 
 ## First decisions for the team

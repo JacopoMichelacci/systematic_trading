@@ -1,61 +1,187 @@
-# Phase 5 demo transcript
+# Phase 5 demo script
 
-Target runtime is **9:15**. Giando, Xyiao, and Jacopo each lead one segment of approximately three minutes. The local demo from `origin/develop` is integrated and rehearsed on this branch. See the [rehearsal results and position-view command](VERIFICATION.md). Fill bracketed cues from the evidence before recording. The terminal and replay should occupy most of the screen.
+Three recordings joined into one video of 8 to 10 minutes. Each person presents
+what they built. Run every command from the repo root with the project's Python
+environment active. Nothing here needs the network.
 
-## Giando · Strategy, startup and operations · 0:00–3:00
+| Part | Who | Covers | Target |
+|---|---|---|---|
+| 1 | Giandomenico | Startup, a trade, the kill switch, the Dec 3 connection | 3:15 |
+| 2 | Yixiao | Event strategies, the desk's tells, the Week 9 model | 3:00 |
+| 3 | Jacopo | The finale strategy, why it sent no orders, result and lessons | 3:00 |
 
-**0:00–0:40 · Show the tagged checkout and the team entry point.**
+Before recording: close `.env` and anything that shows the team token. Make the
+terminal text large. Say it in your own words, and be ready to explain any line
+you show. Keep the demo run uncut: the spoken parts fill the waits, and the
+video must not fall under 8 minutes.
 
-“We’re butter_chicken_pasta. We started with one broker desk and three trading seats, each funded with $250,000. That gave us room to test different approaches and carry inventory with a cushion. By the finale our equity strategy was looking for directional book pressure and reacting to company news, subject to position and market checks. I’m Giando, and I’m covering our demo setup and bot operations.”
+## 1. Giandomenico
 
-**0:40–1:45 · Start the real bot and exchange on localhost.**
+**Before pressing Enter**
 
-Run `PYTHONPATH=engine:. python scripts/demo_local.py` from a prepared environment. Enlarge the terminal and keep the commands, startup, socket connection and sync sequence visible. The harness runs roughly 100 seconds and injects the shock about 53 seconds after launch. Keep the capture running to the final status so Jacopo can use the guard sequence from the same run. Prepare a separate view of numeric position quantities beforehand. The demo terminal filters output, so verify where the position view will come from during rehearsal.
+> We're butter_chicken_pasta. We started with a million dollars, split evenly
+> across three trader seats and one broker desk. I'm Giandomenico. I'll show one
+> of our bots starting up, trading, and shutting itself down when it loses too much.
 
-“This starts the course exchange engine, our test market maker and our actual trader client. The WebSocket address is local. Here the seat connects and syncs its cash and holdings. The bot needs a portfolio snapshot before it can evaluate orders. That’s important on a restart because the exchange may still hold positions from the previous process.”
+```sh
+DEMO_PORT=8801 PYTHONPATH=engine:. python scripts/demo_local.py
+```
 
-Point to a real seed decision and its fill. “This seed order [read symbol, quantity and price from the log] goes through the local exchange. Here is the fill and here is the resulting position. We’ll come back to this run when the shock hits. The local exercise uses our seed-order mode with a lower loss threshold so the guard can be exercised on camera.”
+**At `Connected` and `Portfolio synced` (about 10 s)**
 
-**1:45–3:00 · Switch to the December 3 replay and corroborating logs.**
+> This runs the course exchange on my computer, with a test market maker and our
+> trader. The bot has connected and synced its cash and positions.
 
-“Here is the original December 3 session. Our saved logs show the four processes connected at 13:32:36 Central. If the sockets stayed up until the scheduled close, that covers about 81.9% of the block. [Give official uptime and limits result once verified.] The broker seat ID used the trader client for this run. Our finale strategy excluded ARENA-10 from its trading universe. [Show exchange evidence of the team’s futures position and margin outcome.]”
+**At the first `SEED BUY` and `Fill` (about 18 s)**
 
-Handoff. “Next, Xyiao will trace what the bot did when a signal arrived.”
+> Here the bot decides to buy one share, and the next line is the exchange
+> confirming the fill. This is a demo mode that buys one share of each stock.
 
-## Xyiao · Signals, news and Week 9 evaluation · 3:00–6:10
+**While it keeps buying (about 28 s)**
 
-**3:00–4:00 · Show the original bot code and a replay book/tell window.**
+> While it buys, every order passes a risk check first. We allow at most 250
+> shares of one stock and 300,000 dollars in total. An order that reduces a
+> position is always allowed, because a risk limit should never stop us from
+> getting out.
 
-“I’m Xyiao, and I’m covering our desk signals, news, and model evaluation. Our live desk signal used signed order-book depth imbalance and microprice tilt. When a tell arrived, it gave us a short window with a lower threshold. A candidate still needed a fresh, tight quote and a permitted position. Here’s the [symbol and tick] replay window. [Point at the book inputs, and show what the audit records for the team.] The saved strategy logs have zero desk or book order lines. [Give the course-scored count and alignment when available.]”
+**At `KILL SWITCH` (about 55 s)**
 
-**4:00–5:05 · Follow two headlines from feed to audit.**
+> We just injected a flash crash. I built this kill switch. It checks our loss
+> before any trading logic runs. For the demo the limit is 150 dollars; normally
+> it's 10,000. It sells everything, then blocks new orders for the rest of the session.
 
-“At 13:38:40, ticker GOOGL, the headline says earnings fell by half. Our phrase rules abstained. At 14:10:16, also GOOGL, the word ‘recalls’ matched our negative lexicon and produced a sell classification. This line records the classifier decision. [Show the corresponding replay and order audit window.] Across the saved tape we found 28 classifications and zero logged finale news orders. On our retrospective hand labels, four of 23 directional items were called correctly and all five neutral items were left alone. On the separate course practice set, we measured [accuracy, count and neutral abstention].”
+**While it sells and after (about 75 s)**
 
-**5:05–6:10 · Show the reproducible model results and switch to the risk view.**
+> You can see it sell one stock at a time. If a sale is rejected, it waits about
+> five seconds and tries again, up to 25 times, so it never floods the exchange.
+> Now watch the net worth line. Once everything is sold it stops moving, because
+> we hold nothing.
 
-“For the Week 9 study we used depth imbalance, microprice tilt, relative spread, and returns over one, five and twenty ticks. We predicted the sign of the mid-price move ten ticks ahead. We trained on Week 2, held out Week 4, and fit feature scaling on the training session. In the existing results, logistic regression and the training-majority rule both got 64.2% on 455 holdout rows. Momentum only called 150 rows. On those same rows it got 78.0% and logistic regression got 67.3%. [Show any additional required starter baselines.] The weighted book rule ran in the finale. [Show the observed live tell outcome and explain the label difference.]”
+**At the final summary (about 1:45)**, read the line out: fills, kill switch
+fired, zero new trades after it. Then show the positions and P&L from that run:
 
-Handoff. “Now Jacopo will show what happened to the portfolio and how the guard behaves.”
+```sh
+python scripts/demo_positions.py
+```
 
-## Jacopo · Risk, results and postmortem · 6:10–9:15
+> At the start we hold 20 shares of each stock, which the exchange hands out.
+> Then the purchases. At the end we are flat, and this is the loss we took.
 
-**6:10–7:20 · Continue Giando’s localhost capture through the shock and guard.**
+**Show `RiskGuard.step` and `observe` in `team/risk_guard.py`**
 
-“I’m Jacopo, and I’m covering risk controls and performance. This is the same local run you saw start. At the shock, watch the portfolio mark and this guard log. We lowered the demo loss threshold to $150. The bot reports [actual trigger and loss], then [what the fills, positions and order log show]. Here is the position and P&L view immediately before and after.”
+> This is the code. Step runs first on every tick. It compares our equity with
+> where the session started. If the loss passes the limit, it sets tripped to
+> true, and nothing sets it back until a new session opens. A recovery doesn't
+> release it, and neither does a reconnect. Our tests check both.
 
-Show the guard log, order/fill evidence and marked positions. Describe any residual holdings if a close failed. Then show the December 3 replay at 14:17:49 and the corresponding seat log. “In the live block the venue halted AMD for five minutes after a velocity move. This line shows our live halt guard recording the restriction. [Show the replay halt and in-window order evidence.]”
+**The real session**
 
-**7:20–8:25 · Show the December 3 marked equity path and season comparison.**
+```sh
+grep -hE '13:32:36.*Connected to|16:00:26.*Session closed' phase5/logs/butter_chicken_pasta_*.log
+```
 
-“Our first trader’s equity moved from about $473,129 when it joined to $488,092 at the last pre-close tick in our window. That’s a gain of 3.16% with a 1.00% peak-to-trough drawdown in the observed marks. The seat synced 13 holdings at connect and logged zero finale strategy orders, so the move mostly reflects marked inventory it already held. [Show official audit and explain gaps for the broker or before join.] Across [number] comparable sessions, return dispersion was [metric]. During [shock], [what happened to exposure or marks]. In the ORCA IPO we bid for 200 shares and the seat logs record 143 allocated. The other graded IPO, [name], showed us [specific comparison]. The opponent behavior we underweighted was [evidence-backed example].”
+> These are our real December third logs. All four seats connected at 1:32 and
+> logged the close at 4:00, about 82 percent of the session. They also show zero
+> orders. Jacopo will explain why. First, Yixiao on our signals.
 
-**8:25–9:15 · Show test output and close on the postmortem.**
+## 2. Yixiao
 
-“Our first change would be to let risk-reducing orders work safely when a seat inherits a large position and to log the exact reason a signal fails a guard. Then we would validate the news and desk signals across unseen sessions with coverage and costs reported. The third change is a preflight check for portfolio sync and uptime before the open. Here is the final clean-clone test output and the tag for the version we recorded. The postmortem links the supporting replay and explains what each of us owned.”
+**Show `team/week08.py`, `LinkRouter`**
 
-## Recording checklist
+> I'm Yixiao. I built our week 3 and 4 strategies and this week 8 router. When
+> one stock moves, linked stocks tend to follow a little later. The router looks
+> for that and picks a venue for the order.
 
-- Rehearse local startup, a real order and fill, a legible guard event and numeric position and P&L views. The integrated rehearsal verified the guard and empty final positions. Capture both again in the recording. Use the deployed commit and original source labels when showing December 3.
-- Open the live replay, the relevant audit excerpts, the headline practice results, the Week 9 holdout table, and the season risk evidence before recording. Replace brackets with verified findings or state a specific evidence gap out loud.
-- Check your time, audio, terminal readability and speaker handoffs. Hide tokens and local credentials. Open the uploaded link using instructor-equivalent access before submitting.
+**Show the tells table in `phase5/ml/results.md`**
+
+> In the finale, the house desk gave away its large orders with small trades a
+> few seconds earlier. We had tried to find those tells in the order book. That
+> rule was a coin flip: 49.9 percent on held-out sessions.
+>
+> After the finale we went back to the course's Week 9 history: 200 sessions,
+> split by session, 140 to train and 60 to test. The label is the direction of
+> the desk's next large order. Two features carry the signal: the size of the
+> small trade, and whether it is on the same side as the one before. A simple
+> table on those two gets 84.5 percent. Gradient boosting on six features gets
+> 84.0. The starter's two baselines are both around 50.
+>
+> We did not use the price as the label, because the desk later trades back and
+> moves it again. The table also knows when nothing is coming, and it is right
+> about that 96 percent of the time.
+
+**Show `TELL_TABLE` in `team/tells.py`**
+
+> Here it is in code. Each row is a trade size. The first number applies when
+> the desk repeats its last side, the second when it switches. Take size one: a
+> buy after a buy means a large buy is coming. A buy after a sell means a large
+> sell. Size three after the same side means nothing is coming.
+
+**Show the replay table**
+
+```sh
+grep -A 9 '## Our bot on the recorded market' phase5/REPLAY.md
+```
+
+> We then replayed the venue's recording of the finale with our real bot. The
+> first row is the bot as it ran: zero orders, the same as on the day. With this model and the risk fix, the bot trades 118 tells and gets 78
+> right, 66 percent. The bar was 65 percent on 50 tells. That is a replay, and
+> this model did not run live. Jacopo will show what did.
+
+## 3. Jacopo
+
+**Show `headline_side` in `team/finale.py`, then run**
+
+```sh
+grep 'FINALE NEWS GOOGL' phase5/logs/butter_chicken_pasta_trader_1.log
+grep -c 'ORDER' phase5/logs/butter_chicken_pasta_trader_1.log
+```
+
+> I'm Jacopo. I wrote the finale strategy. It reads headlines with a list of
+> phrases and stays out when it is unsure. At 13:38 Alphabet's earnings fell by
+> half, and our phrases missed it. At 14:10 it read a product recall correctly as
+> a sell. But the count of orders in the whole log is zero. By our own labels it
+> called 4 of 23 directional headlines, none wrongly, and stayed out of all 5
+> neutral ones.
+
+**Show `_order` in `team/finale.py`, at the `MAX_GROSS` check**
+
+> This is why. We capped our exposure at 12,000 dollars, and the cap counted
+> stock we already held from earlier weeks. The seat joined with at least 235,000
+> dollars of it, so every opening order was refused. Our tests started from an
+> empty book, so they never caught it. The fix makes the cap count only what the
+> session adds. It sits behind a flag that is off by default.
+
+```sh
+PYTHONPATH=engine:. python -m pytest -q tests/test_session_caps.py
+```
+
+**Show `phase5/finale_equity.png`**
+
+> The seat still gained 3.2 percent, with a one percent drawdown. We take no
+> credit for that. It was inherited stock in a rising market, and more than half
+> came within two minutes of one economic release. In week 7 the same seat lost 3.4
+> percent.
+
+**Show "Who traded" in `phase5/REPLAY.md`**
+
+> This is what we failed to see in our opponents. On the house venue takers paid
+> four percent and makers paid one percent, but trades with the house desk were
+> free. One team, mvk_trading, quoted to the desk for most of its volume. Our
+> broker seat was bought for that job and sat idle. That was our worst decision
+> of the season.
+>
+> The IPOs taught us about bidding. We asked for 200 shares of ORCA at 28
+> dollars, and each trader got 143. It opened the week 7 session at 26.44 and
+> stood at 30.74 in the finale, so holding through the first drop paid.
+
+**Show "Another month" in `POSTMORTEM.md`**
+
+> With another month: first, an alarm when a bot that should be trading goes
+> silent. It would have rung at 1:42, with two hours left. Second, test from the
+> positions we will really hold. Third, use the course's data before the session.
+> Thank you.
+
+## After recording
+
+- Check the joined video is 8 to 10 minutes and that all three voices are clear.
+- Upload it as unlisted, then open the link in a private window.
