@@ -1,16 +1,16 @@
 # Phase 5 demo transcript
 
-Target runtime is **9:15**. Replace the speaker labels with the three confirmed names and allocate the segments according to actual ownership. The local demo from `origin/develop` is integrated and rehearsed on this branch. See the [rehearsal results and position-view command](VERIFICATION.md). Fill bracketed cues from the evidence before recording. The terminal and replay should occupy most of the screen.
+Target runtime is **9:15**. Giando, Xyiao, and Jacopo each lead one segment of approximately three minutes. The local demo from `origin/develop` is integrated and rehearsed on this branch. See the [rehearsal results and position-view command](VERIFICATION.md). Fill bracketed cues from the evidence before recording. The terminal and replay should occupy most of the screen.
 
-## Speaker 1 · Strategy, startup and operations · 0:00–3:00
+## Giando · Strategy, startup and operations · 0:00–3:00
 
 **0:00–0:40 · Show the tagged checkout and the team entry point.**
 
-“We’re butter_chicken_pasta. We started with one broker desk and three trading seats, each funded with $250,000. That gave us room to test different approaches and carry inventory with a cushion. By the finale our equity strategy was looking for directional book pressure and reacting to company news, subject to position and market checks. I’m [name] and I owned [specific work].”
+“We’re butter_chicken_pasta. We started with one broker desk and three trading seats, each funded with $250,000. That gave us room to test different approaches and carry inventory with a cushion. By the finale our equity strategy was looking for directional book pressure and reacting to company news, subject to position and market checks. I’m Giando, and I’m covering our demo setup and bot operations.”
 
 **0:40–1:45 · Start the real bot and exchange on localhost.**
 
-Run `PYTHONPATH=engine:. python scripts/demo_local.py` from a prepared environment. Enlarge the terminal and keep the commands, startup, socket connection and sync sequence visible. The harness runs roughly 100 seconds and injects the shock about 53 seconds after launch. Keep the capture running to the final status so Speaker 3 can use the guard sequence from the same run. Prepare a separate view of numeric position quantities beforehand. The demo terminal filters output, so verify where the position view will come from during rehearsal.
+Run `PYTHONPATH=engine:. python scripts/demo_local.py` from a prepared environment. Enlarge the terminal and keep the commands, startup, socket connection and sync sequence visible. The harness runs roughly 100 seconds and injects the shock about 53 seconds after launch. Keep the capture running to the final status so Jacopo can use the guard sequence from the same run. Prepare a separate view of numeric position quantities beforehand. The demo terminal filters output, so verify where the position view will come from during rehearsal.
 
 “This starts the course exchange engine, our test market maker and our actual trader client. The WebSocket address is local. Here the seat connects and syncs its cash and holdings. The bot needs a portfolio snapshot before it can evaluate orders. That’s important on a restart because the exchange may still hold positions from the previous process.”
 
@@ -20,13 +20,13 @@ Point to a real seed decision and its fill. “This seed order [read symbol, qua
 
 “Here is the original December 3 session. Our saved logs show the four processes connected at 13:32:36 Central. If the sockets stayed up until the scheduled close, that covers about 81.9% of the block. [Give official uptime and limits result once verified.] The broker seat ID used the trader client for this run. Our finale strategy excluded ARENA-10 from its trading universe. [Show exchange evidence of the team’s futures position and margin outcome.]”
 
-Handoff. “Next, [name] will trace what the bot did when a signal arrived.”
+Handoff. “Next, Xyiao will trace what the bot did when a signal arrived.”
 
-## Speaker 2 · Signals, news and Week 9 evaluation · 3:00–6:10
+## Xyiao · Signals, news and Week 9 evaluation · 3:00–6:10
 
 **3:00–4:00 · Show the original bot code and a replay book/tell window.**
 
-“I’m [name] and I owned [specific work]. Our live desk signal used signed order-book depth imbalance and microprice tilt. When a tell arrived, it gave us a short window with a lower threshold. A candidate still needed a fresh, tight quote and a permitted position. Here’s the [symbol and tick] replay window. [Point at the book inputs, and show what the audit records for the team.] The saved strategy logs have zero desk or book order lines. [Give the course-scored count and alignment when available.]”
+“I’m Xyiao, and I’m covering our desk signals, news, and model evaluation. Our live desk signal used signed order-book depth imbalance and microprice tilt. When a tell arrived, it gave us a short window with a lower threshold. A candidate still needed a fresh, tight quote and a permitted position. Here’s the [symbol and tick] replay window. [Point at the book inputs, and show what the audit records for the team.] The saved strategy logs have zero desk or book order lines. [Give the course-scored count and alignment when available.]”
 
 **4:00–5:05 · Follow two headlines from feed to audit.**
 
@@ -36,13 +36,13 @@ Handoff. “Next, [name] will trace what the bot did when a signal arrived.”
 
 “For the Week 9 study we used depth imbalance, microprice tilt, relative spread, and returns over one, five and twenty ticks. We predicted the sign of the mid-price move ten ticks ahead. We trained on Week 2, held out Week 4, and fit feature scaling on the training session. In the existing results, logistic regression and the training-majority rule both got 64.2% on 455 holdout rows. Momentum only called 150 rows. On those same rows it got 78.0% and logistic regression got 67.3%. [Show any additional required starter baselines.] The weighted book rule ran in the finale. [Show the observed live tell outcome and explain the label difference.]”
 
-Handoff. “Now [name] will show what happened to the portfolio and how the guard behaves.”
+Handoff. “Now Jacopo will show what happened to the portfolio and how the guard behaves.”
 
-## Speaker 3 · Risk, results and postmortem · 6:10–9:15
+## Jacopo · Risk, results and postmortem · 6:10–9:15
 
-**6:10–7:20 · Continue Speaker 1’s localhost capture through the shock and guard.**
+**6:10–7:20 · Continue Giando’s localhost capture through the shock and guard.**
 
-“I’m [name] and I owned [specific work]. This is the same local run you saw start. At the shock, watch the portfolio mark and this guard log. We lowered the demo loss threshold to $150. The bot reports [actual trigger and loss], then [what the fills, positions and order log show]. Here is the position and P&L view immediately before and after.”
+“I’m Jacopo, and I’m covering risk controls and performance. This is the same local run you saw start. At the shock, watch the portfolio mark and this guard log. We lowered the demo loss threshold to $150. The bot reports [actual trigger and loss], then [what the fills, positions and order log show]. Here is the position and P&L view immediately before and after.”
 
 Show the guard log, order/fill evidence and marked positions. Describe any residual holdings if a close failed. Then show the December 3 replay at 14:17:49 and the corresponding seat log. “In the live block the venue halted AMD for five minutes after a velocity move. This line shows our live halt guard recording the restriction. [Show the replay halt and in-window order evidence.]”
 
