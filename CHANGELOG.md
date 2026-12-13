@@ -4,6 +4,8 @@ Versions follow MAJOR.MINOR.PATCH. The bot that ran on Dec 3, 2026 is 1.0.0.
 
 ## Unreleased
 
+## 1.1.0 (2026-12-12)
+
 - Kill switch at the top of `on_tick`: position cap, gross cap, and a daily-loss
   stop that flattens and stays fired until the next session (`team/risk_guard.py`).
 - `BCP_SESSION_CAPS` (off by default): the finale caps limit what this session adds

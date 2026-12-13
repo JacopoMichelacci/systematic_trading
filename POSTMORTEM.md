@@ -8,7 +8,7 @@ Our results come from our own seat logs ([phase5/EVIDENCE.md](phase5/EVIDENCE.md
 
 We put $250,000 into each of three trader seats and one broker desk, and bought no exchange licence. The plan was three different strategies side by side, plus market making once the broker had inventory control.
 
-- **The traders never diversified.** They ended up running the same code. In the finale only `trader_1` was allowed to trade, and the three equity paths were almost identical (returns of 3.16%, 3.19% and 3.18%). We had one bet in three accounts.
+- **The traders never diversified.** They ended up running the same code. In the finale only `trader_1` was allowed to trade, and the three equity paths were almost identical (returns of 3.16%, 3.19% and 3.18%; +$45,284 on $1,419,130 together). We had one bet in three accounts.
 - **The broker never made a market in a block we have logs for.** We held it back until it could manage inventory, and `team/broker.py` never got past a first inventory skew. The broker seat ran the trader code instead. A quarter of our capital sat in a role we did not play. This was the worst decision of Phase 0.
 - **Our best work was reacting to events.** In week 7 the four seats answered all 304 flashes across five venues with no rejected order. In week 8 we routed orders on lead-lag links between stocks.
 
@@ -91,4 +91,4 @@ Two features carry the whole signal, so the bot uses the table. A buy of 1 share
 
 ## Who did what
 
-From the git history. Saatvik Rao set up the repo, wrote the Level 1 bot and the UML, and assembled Phase 0. Yixiao Zhang wrote the week 3 and 4 strategies and the week 8 lead-lag router. Giandomenico Porfidia wrote the week 4 IPO bidding, the risk-first trader, the block supervisor, the week 7 flash response, and the kill switch, tests and this analysis. Jacopo Michelacci set up the environment, wrote the first market-making bot, the finale strategy and the Phase 4 operations report, and committed the finale logs. We used GenAI as a pair programmer, including for the final tests and this analysis.
+From the git history. Yixiao Zhang wrote the week 3 and 4 strategies and the week 8 lead-lag router. Giandomenico Porfidia wrote the week 4 IPO bidding, the risk-first trader, the block supervisor, the week 7 flash response, and the kill switch, tests and this analysis. Jacopo Michelacci set up the environment, wrote the first market-making bot, the finale strategy and the Phase 4 operations report, committed the finale logs and packaged the first Phase 5 release. Saatvik Rao, who has since left the team, set up the repo, wrote the Level 1 bot and the UML, and assembled Phase 0. We used GenAI as a pair programmer, including for the final tests and this analysis.

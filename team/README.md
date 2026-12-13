@@ -131,6 +131,7 @@ fire against a local exchange: `PYTHONPATH=engine:. python scripts/demo_local.py
 
 ## Branches
 
-`main` is what we run live and `develop` is the next release. Both change only
-through a pull request approved by a teammate who did not write it. Hotfixes
+`main` is what we run live and `develop` is the next release. By
+convention both change through a pull request approved by a teammate who did not
+write it. GitHub does not enforce this. Hotfixes
 branch off `main` and are merged back into `develop`.
