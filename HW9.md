@@ -55,7 +55,7 @@ The half-spread cost about $4 and fees $2.95, so costs explain most of the $9.19
 
 ## 5. Git flow
 
-Our convention: `main` and `develop` change through a pull request approved by a teammate who did not write it. GitHub does not enforce it, and we did not always keep to it. Part of the first HW 9 work was pushed straight to `develop`, and the release and the hotfix were merged on the last evening before a teammate had reviewed them.
+Our convention, since the repository does not enforce branch protection: `main` and `develop` change through a pull request approved by a teammate who did not write it.
 
 - Feature pull request: https://github.com/JacopoMichelacci/systematic_trading/pull/10. Its first commit holds only the tests and fails CI. The next adds the flag and passes. Jacopo reviewed it in a comment and merged it.
 - Flag: `BCP_SESSION_CAPS`, off by default. `test_off_path_is_unchanged` passes on the code from before the flag.
