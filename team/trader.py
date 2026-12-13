@@ -52,6 +52,7 @@ from trader.trader import MarketData, Portfolio  # isort: skip
 
 from team.config import BROKER_IDS, TRADER_IDS
 from team.finale import DESK_EVENTS, NEWS_EVENTS, FinaleMarket, FinaleStrategy
+from team.risk_guard import GuardLimits, RiskGuard
 from team.week08 import FOLLOWERS, ORDER_AGE, QUOTE_AGE, LinkRouter, to_signal
 
 logger = logging.getLogger("team.trader")
@@ -144,6 +145,9 @@ class MyTrader(Trader):
         self.finale_mode = os.getenv("BCP_FINALE", "")
         self.finale = FinaleStrategy(frozenset(TRADABLE)) if self.finale_mode == "active" else None
         self.finale_stop = pathlib.Path(__file__).resolve().parents[1] / "logs" / "FINALE.STOP"
+
+        # The kill switch: consulted before any signal logic, on every path.
+        self.guard = RiskGuard(GuardLimits.from_env())
 
         # Scenario (from WEEK_CHANGED / the mid-session SESSION_OPEN).
         self.position_limit: int | None = None
@@ -465,7 +469,13 @@ class MyTrader(Trader):
     def take_flash(self, market, portfolio) -> Signal | None:
         """Called by _SeatBot the moment a FLASH event arrives. Never raises."""
         try:
-            return self._flash_signal(market, portfolio)
+            if self.guard.tripped:
+                return None
+            signal = self._flash_signal(market, portfolio)
+            if signal is not None and not self.guard.allows(signal, market, portfolio):
+                logger.warning("RISK GUARD blocked the flash order on %s", signal.symbol)
+                return None
+            return signal
         except Exception:
             logger.exception("flash reaction failed — ignored")
             return None
@@ -593,6 +603,7 @@ class MyTrader(Trader):
             "risk": {
                 "synced": getattr(portfolio, "synced", True),
                 "risk_off": self.risk_off,
+                "kill_switch": self.guard.tripped,
                 "liquidated": self.liquidated,
                 "market_halt": self.market_halt_until is not None,
                 "halted_symbols": sorted(self.halted),
@@ -605,7 +616,23 @@ class MyTrader(Trader):
         }, separators=(",", ":")))
 
     def on_tick(self, market, portfolio) -> Signal | None:
-        signal = self._select_signal(market, portfolio)
+        """The kill switch first, then the strategy, then the risk limits."""
+        try:
+            may_send = not (self.in_preopen or self.in_preclose
+                            or self.market_halt_until is not None
+                            or (self.guard.tripped and self.finale_stop.exists()))
+            stopped, signal = self.guard.step(market, portfolio, self.halted, may_send)
+            if stopped:
+                self._expire_halts()
+            else:
+                signal = self._select_signal(market, portfolio)
+                if signal is not None and not self.guard.allows(signal, market, portfolio):
+                    logger.warning("RISK GUARD blocked %s %d %s", signal.side.upper(),
+                                   signal.quantity, signal.symbol)
+                    signal = None
+        except Exception:
+            logger.exception("risk guard failed — sending nothing this tick")
+            signal = None
         if decision_log.isEnabledFor(logging.INFO):
             self._trace("decision", market, portfolio, source="tick",
                         signal=signal.model_dump() if signal else None)
@@ -649,7 +676,7 @@ class MyTrader(Trader):
     def on_ipo(self, symbol: str, lo: float, hi: float, shares: int,
                data: dict) -> tuple[int, float] | None:
         """Bid the TOP of the range (the sure allocation), in small size."""
-        if self.finale_mode:
+        if self.finale_mode or self.guard.tripped:
             return None
         try:
             if (not _valid_price(lo) or not _valid_price(hi) or hi < lo
@@ -725,6 +752,7 @@ class MyTrader(Trader):
         # ── session phase ──
         elif event == "SESSION_PREOPEN":
             self._reset_session()                   # a new session starts
+            self.guard.reset()
             self.halted.clear()
             self.market_halt_until = None
             self.in_preclose = False
@@ -951,11 +979,15 @@ class _SeatBot(_AdaptedTraderBot):
 
     async def _place_order(self, signal: Signal) -> None:
         if self._owner.finale_mode:
-            if (self._owner.finale is None or self._owner.finale_stop.exists()
-                    or not self._session_open or not self.portfolio.synced
-                    or signal.symbol not in TRADABLE):
+            flattening = self._owner.guard.tripped
+            if (self._owner.finale_stop.exists() or not self._session_open
+                    or not self.portfolio.synced):
                 return
-        elif self._owner.week != 8 or self._owner.link_router is None:
+            if not flattening and (self._owner.finale is None
+                                   or signal.symbol not in TRADABLE):
+                return
+        elif not self._owner.guard.tripped and (
+                self._owner.week != 8 or self._owner.link_router is None):
             await super()._place_order(signal)
             return
         await self._send(PlaceOrder(
@@ -994,6 +1026,10 @@ class _SeatBot(_AdaptedTraderBot):
             return
         if mine.get("liquidated"):
             self._owner.on_liquidated()
+        # The venue sends PortfolioUpdate only on fills and cash events (once in
+        # the three-hour finale), so the loss stop reads equity from here.
+        if mine.get("net_worth") is not None:
+            self.portfolio._net_worth = float(mine["net_worth"])
         if not self.portfolio.synced:
             self.portfolio.positions = {
                 s: int(q) for s, q in (mine.get("positions") or {}).items()}
