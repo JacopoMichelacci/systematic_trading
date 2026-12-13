@@ -9,11 +9,14 @@ import re
 from shared.messages import Signal
 from trader.trader import MarketData
 
+from team.tells import TellReader
+
 logger = logging.getLogger("team.trader")
 NEWS_EVENTS = {"NEWS", "NEWS_HEADLINE", "HEADLINE", "NEWS_TAPE", "NEWS_RELEASE"}
 DESK_EVENTS = {"DESK_TELL", "DESK_SIGNAL", "TELL", "HOUSE_TELL"}
 NEWS_ORDER_WINDOW = 3.0
 NEWS_QUIET_WINDOW = 20.0
+TELL_ORDER_WINDOW = 3.0
 BOOK_MAX_AGE = 3.0
 MAX_SHARES = 12
 MAX_SHORT = 8
@@ -63,6 +66,12 @@ class FinaleMarket(MarketData):
         self.clock = clock
         self.updated = {}
         self.microprices = {}
+        self.tells = TellReader()
+
+    def update_trade(self, execution):
+        super().update_trade(execution)
+        self.tells.on_print(execution.symbol, execution.buyer_id, execution.seller_id,
+                            execution.quantity, self.clock())
 
     def update_book(self, snapshot):
         super().update_book(snapshot)
@@ -80,11 +89,14 @@ class FinaleMarket(MarketData):
 
 
 class FinaleStrategy:
-    def __init__(self, symbols, session_caps=False):
+    def __init__(self, symbols, session_caps=False, tell_model=False):
         self.symbols = symbols
         # BCP_SESSION_CAPS: MAX_SHARES and MAX_GROSS limit what this session has
         # added on top of `carried`, the positions held at its first decision.
         self.session_caps = session_caps
+        # BCP_TELL_MODEL: trade the desk's tells and drop the depth-imbalance rule.
+        self.tell_model = tell_model
+        self.calls = {}
         self.carried = None
         self.news = {}
         self.desk = {}
@@ -99,6 +111,7 @@ class FinaleStrategy:
     def clear_feed(self):
         self.news.clear()
         self.desk.clear()
+        self.calls.clear()
 
     def event(self, event, message, data, now):
         event = event.upper()
@@ -137,6 +150,10 @@ class FinaleStrategy:
         logger.info("FINALE NEWS %s %s | %s", symbol, side or "ABSTAIN", headline)
 
     def select(self, market, portfolio, now, halted, ssr, seat_cap, team_cap):
+        if self.tell_model and isinstance(market, FinaleMarket):
+            for symbol, direction in market.tells.calls(now):
+                if symbol in self.symbols:
+                    self.calls[symbol] = now, "buy" if direction > 0 else "sell"
         if now < self.next_order or not portfolio.synced or not isinstance(market, FinaleMarket):
             return None
         if self.carried is None:
@@ -148,6 +165,18 @@ class FinaleStrategy:
                 if signal:
                     self.news[symbol] = (received, None)
                     return self._sent(signal, now, "NEWS")
+
+        if self.tell_model:
+            for symbol, (seen, side) in list(self.calls.items()):
+                if now - seen > TELL_ORDER_WINDOW:
+                    del self.calls[symbol]
+                    continue
+                signal = self._order(market, portfolio, now, symbol, side,
+                                     halted, ssr, seat_cap, team_cap)
+                if signal:
+                    del self.calls[symbol]
+                    return self._sent(signal, now, "MODEL")
+            return None
 
         candidates = []
         for symbol in self.symbols:
@@ -214,7 +243,7 @@ class FinaleStrategy:
         return Signal(symbol=symbol, side=side, price=price, quantity=1)
 
     def _sent(self, signal, now, source):
-        self.next_order = now + (0.6 if source == "NEWS" else 1.5)
+        self.next_order = now + (1.5 if source in ("BOOK", "TELL") else 0.6)
         logger.info("FINALE %s ORDER %s %d %s @ %.2f", source,
                     signal.side.upper(), signal.quantity, signal.symbol, signal.price)
         return signal
