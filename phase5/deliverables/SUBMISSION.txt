@@ -1,0 +1,8 @@
+Phase 5 — butter_chicken_pasta
+
+Team roster: [Full names of all current teammates]
+Postmortem: https://github.com/JacopoMichelacci/systematic_trading/blob/season-finale/phase5/deliverables/POSTMORTEM.md
+Demo recording: [Instructor-viewable video URL]
+Final repository at the season tag: https://github.com/JacopoMichelacci/systematic_trading/tree/season-finale
+
+Contributions: [Full name] owned [actual work] and presented startup and operations. [Full name] owned [actual work] and presented the strategy, news and model evaluation. [Full name] owned [actual work] and presented the risk controls and performance. [Add accurate shared and prior contributions as needed.]
