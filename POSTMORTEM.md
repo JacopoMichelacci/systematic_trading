@@ -62,7 +62,11 @@ With only the cap fixed, the bot trades but reaches 16 tells, far short of 50. I
 
 ### Machine learning
 
-No trained model ran on Dec 3. We built this one afterwards from the Week 9 history.
+No trained model ran on Dec 3. We built two afterwards. The first predicts the price from the order book. The second predicts the desk's orders from its tells, and is the one in the bot.
+
+**First study** ([results](phase5/ml/earlier_study.md)). A logistic regression on depth imbalance, microprice tilt, spread and recent returns predicts the mid price 10 ticks ahead. We trained on week 2 and tested on week 4. It got 64.2% of 455 rows, the same as always guessing "up". On the 150 rows where momentum takes a side, momentum got 78.0% and the model 67.3%. The typical move (3.0 bp) was smaller than the spread (4.2 bp), so we did not trade any of them.
+
+**Second study: the desk's tells** ([results](phase5/ml/results.md)), from the Week 9 history.
 
 - **Label:** the direction of the desk's large order three ticks after a small print, or none. We did not use the price, because the desk later trades back to flat and moves it again.
 - **Features:** the print's size, whether it repeats the side of the desk's previous small print in that stock, the gap since the last print, the desk's position, 10-tick momentum and book imbalance.
@@ -80,12 +84,13 @@ Two features carry the whole signal, so the bot uses the table. A buy of 1 share
 
 ## Another month, in order
 
-1. **Alert on silence.** Page someone when a bot that should be trading has sent nothing for ten minutes. On Dec 3 that alarm would have rung at 1:42 pm, with over two hours left to fix the cap.
-2. **Test from the book we will actually hold.** Start every rehearsal from the seat's real positions. The bug is invisible from a flat book.
-3. **Use the course's data before the block.** The rule was learnable from the Week 9 pack, and the table takes seconds to train. This was the cheapest edge of the season.
-4. **Give each signal its own risk budget,** and only after it has an out-of-sample hit rate on file. The weaker signal must not be able to block the better one.
-5. **Replace the lexicon with a trained classifier.** It covered 17% of directional headlines against a bar of 65%.
-6. **Quote to the desk with the broker seat, and size the inherited exposure.** Half of our equity followed the market by accident.
+1. **Never block the way out, and log every refusal.** The 12-share cap could refuse a sale from 20 shares to 19. An order that reduces a position must always pass, and each refused order must say which limit refused it. That log line would have shown the bug within minutes.
+2. **Alert on silence.** Page someone when a bot that should be trading has sent nothing for ten minutes. On Dec 3 that alarm would have rung at 1:42 pm, with over two hours left to fix the cap.
+3. **Test from the book we will actually hold.** Start every rehearsal from the seat's real positions. The bug is invisible from a flat book.
+4. **Use the course's data before the block.** The rule was learnable from the Week 9 pack, and the table takes seconds to train. This was the cheapest edge of the season.
+5. **Give each signal its own risk budget,** and only after it has an out-of-sample hit rate on file. The weaker signal must not be able to block the better one.
+6. **Replace the lexicon with a trained classifier.** It covered 17% of directional headlines against a bar of 65%.
+7. **Quote to the desk with the broker seat, and size the inherited exposure.** Half of our equity followed the market by accident.
 
 **Already done:** a flag that makes the caps count only what the session adds ([pull request 10](https://github.com/JacopoMichelacci/systematic_trading/pull/10)), the tell model behind its own flag (`team/tells.py`), and a tested kill switch that never refuses a risk-reducing order (`team/risk_guard.py`).
 

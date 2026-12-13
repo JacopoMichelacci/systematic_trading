@@ -61,4 +61,4 @@ Our convention, since the repository does not enforce branch protection: `main` 
 - Flag: `BCP_SESSION_CAPS`, off by default. `test_off_path_is_unchanged` passes on the code from before the flag.
 - Release: `v1.1.0` on `main`, with its entry in `CHANGELOG.md`.
 - Hotfix: `hotfix/repeated-headline`, branched off `main`, tagged `v1.1.1` and merged back into `develop`. The bot remembered headlines across sessions, so one left running would have ignored a headline that came back in a later session. `test_a_repeated_headline_counts_again_in_a_new_session` fails without the fix.
-- The tag list and the commit graph are in `docs/GIT_FLOW.md` on `develop`, since they can only be recorded after the tags exist.
+- The tag list and the commit graph are in `docs/GIT_FLOW.md`, recorded after v1.1.1. v1.1.2 adds documentation only.
